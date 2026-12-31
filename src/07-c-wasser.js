@@ -28,18 +28,24 @@ const Water = {
     renderHooks.reflect = () => this.reflect();
   },
   quality() { if (this.rt) { this.rt.dispose(); this.rt = null; } this.u.uK.value = 0; if (G.q.reflect) { this.rt = mkRT(Math.max(256, viewW * G.q.reflect), Math.max(160, viewH * G.q.reflect), { depthBuffer: true }); this.u.uRef.value = this.rt.texture; } },
-  frustum: new THREE.Frustum(),
+  frustum: new THREE.Frustum(), kasten: Array.from({ length: 8 }, (_, i) => new THREE.Box3(V(-280 + i * 70, WATER - .2, -365), V(-210 + i * 70, WATER + .2, -50))),
+  diesseits(weg) { // vom Land aus spiegelt sich nur, was jenseits des Ufers steht; alles andere bleibt weg
+    const Z = -50; for (const o of scene.children) {
+      if (!o.visible) continue; const e = o.matrixWorld.elements, g = o.geometry; if (g && !g.boundingSphere && g.attributes.position) g.computeBoundingSphere(); const b = g && g.boundingSphere; if (o.isInstancedMesh && b) { const A = o.instanceMatrix.array, r = b.radius + b.center.length(); let i = 0; while (i < o.count && A[i * 16 + 14] - r > Z) i++; if (i < o.count) continue; } else if (o.isMesh) { if (!o.frustumCulled || !b || e[2] * b.center.x + e[6] * b.center.y + e[10] * b.center.z + e[14] - b.radius * 1.3 < Z) continue; } else if (!o.isGroup || e[14] < Z + 9) continue;
+      o.visible = false; weg.push(o);
+    }
+  },
   reflect() {
     if (!this.rt) return; const cp = _va.setFromMatrixPosition(camera.matrixWorld), y = WATER; if (cp.y < y) { this.u.uK.value = 0; return; }
-    this.frustum.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (!this.frustum.intersectsObject(this.mesh)) return;
+    this.frustum.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (!this.kasten.some(k => this.frustum.intersectsBox(k))) return;
     const c = this.cam, fw = V(0, 0, -1).transformDirection(camera.matrixWorld), up = V(0, 1, 0).transformDirection(camera.matrixWorld);
     c.position.set(cp.x, 2 * y - cp.y, cp.z); c.up.set(up.x, -up.y, up.z); c.lookAt(cp.x + fw.x, 2 * y - cp.y - fw.y, cp.z + fw.z); c.far = camera.far; c.near = camera.near; c.updateMatrixWorld(); c.projectionMatrix.copy(camera.projectionMatrix);
     this.mtx.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
     const pl = this.plane.set(_vb.set(0, 1, 0), -y).applyMatrix4(c.matrixWorldInverse), q = new THREE.Vector4(), cl = new THREE.Vector4(pl.normal.x, pl.normal.y, pl.normal.z, pl.constant), P = c.projectionMatrix.elements;
     q.x = (Math.sign(cl.x) + P[8]) / P[0]; q.y = (Math.sign(cl.y) + P[9]) / P[5]; q.z = -1; q.w = (1 + P[10]) / P[14]; cl.multiplyScalar(2 / cl.dot(q)); P[2] = cl.x; P[6] = cl.y; P[10] = cl.z + 1; P[14] = cl.w; c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
-    const weg = [this.mesh, snowMesh, ...Gras.ringe, ...camera.children].filter(o => o.visible); for (const o of weg) o.visible = false;
+    const weg = [this.mesh, snowMesh, ...Gras.ringe, ...camera.children].filter(o => o.visible); for (const o of weg) o.visible = false; Stapel.spiegel(true); if (cp.z > -50) this.diesseits(weg);
     U.uDepthOn.value = 0; const px = U.uPx.value, pr = U.uProj.value; U.uProj.value = this.rt.height * .5 * camera.projectionMatrix.elements[5]; U.uPx.value = Math.max(.8, this.rt.height / 720); const rs = U.uRes.value.clone(); U.uRes.value.set(this.rt.width, this.rt.height);
-    renderer.setRenderTarget(this.rt); renderer.clear(true, true, false); renderer.render(scene, c); renderer.render(sparkScene, c);
+    renderer.setRenderTarget(this.rt); renderer.clear(true, true, false); renderer.render(scene, c); Stapel.spiegel(false); renderer.render(sparkScene, c);
     U.uRes.value.copy(rs); U.uPx.value = px; U.uProj.value = pr; U.uDepthOn.value = 1; for (const o of weg) o.visible = true; this.u.uK.value = 1;
   },
 };

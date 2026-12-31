@@ -36,6 +36,8 @@ node test/t.mjs werk
 - `b1.mjs 0 3`, `1 3`, `2 3`: zündet jeden Artikel einmal
 - `k.mjs wurf`, `bluten`, `feuer`, `hand1`, `hand2`, `beide`: Verletzungen der Spielfigur
 - `m.mjs 0 135`: rendert die Musik und misst den Pegel
+- `last.mjs low` bis `ultra`: zählt Dreiecke, Eckpunkte und Zeichenaufrufe je Bild an fünf Orten, `liste` dahinter nennt die größten Posten
+- `perf.mjs`: Rechenzeit des Prozessors je Bild
 
 Die übrigen Skripte machen vor allem Bilder, um das Aussehen zu beurteilen.
 

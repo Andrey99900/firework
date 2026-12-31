@@ -112,7 +112,7 @@ const Wald = {
         if(a<.42)discard;
         #endif
         vec4 q=texture2D(tWn,vU);vec3 n=q.xyz*2.-1.,V=cameraPosition-vWP;float D=length(V);V/=D;vec3 F=normalize(vec3(V.x,0.,V.z)),N=normalize(vR*n.x+vec3(0.,n.y,0.)+F*n.z),al=t.rgb*t.rgb*vC;float oc=q.a,sh=sonne(vWP+uSunD*4.+F*2.,N),nl=dot(N,uSunD);
-        vec3 I=al*amb(N)*oc,L=uSunE*sh*clamp(nl*.75+.25,0.,1.)*(.3+.7*oc),S=vec3(0.);lichter(vWP,N,N,V,.5,L,S);vec3 o=I+al*L+al*vec3(1.4,1.3,.4)*uSunE*sh*pow(max(dot(-V,uSunD),0.),3.)*.35*oc;float aI=0.;o=dunst(o,vWP,V,D,aI);gl_FragColor=vec4(o,a);}` }))); m.frustumCulled = false; m.castShadow = true; scene.add(m);
+        vec3 I=al*amb(N)*oc,L=uSunE*sh*clamp(nl*.75+.25,0.,1.)*(.3+.7*oc),S=vec3(0.);lichter(vWP,N,N,V,.5,L,S);vec3 o=I+al*L+al*vec3(1.4,1.3,.4)*uSunE*sh*pow(max(dot(-V,uSunD),0.),3.)*.35*oc;float aI=0.;o=dunst(o,vWP,V,D,aI);gl_FragColor=vec4(o,a);}` }))); m.frustumCulled = false; m.castShadow = true; m.nurWeit = true; scene.add(m);
     m.userData.tiefe = tiefeMat({ uniforms: { tW: u.tW, uSunD: LU.uSunD }, vor: VT + 'uniform vec3 uSunD;', form: `${KIPP}vec2 e=normalize(uSunD.xz+1e-4);vU=vec2((mod(k,4.)+position.x*.49+.5)*.25,(floor(k/4.)+.01+position.y*.49)*.5);q=vec4(q0+(vec3(e.y,0.,-e.x)*position.x+vec3(0.,position.y*iQ.y,0.))*6.8*iP.w,1.);`, nach: 'gl_Position=projectionMatrix*viewMatrix*q;', frag: 'uniform sampler2D tW;varying vec2 vU;void main(){if(texture2D(tW,vU).a<.4)discard;}' }); this.back(); for (const t of this.list) this.put(t);
   },
   set: new Set(),
@@ -149,6 +149,7 @@ const laubFall = (x, y, z, n, r) => { if (WU.uSchnee.value > .5) { for (let i = 
 
 // ---- Büsche und Hecken aus kleinen Blättern, ohne Durchsicht und damit auch für bewegliche Dinge ----
 function blattHaufen(B, n, ort, sz, cols, R) { // ort(i) liefert Punkt und Richtung nach außen
+  if (mbGrob) { n = Math.max(2, Math.round(n * (n > 60 ? .22 : .34))); sz *= 1.95; } // fern: weniger, größere Blätter
   const P = [], N = [], C = [], q = V(), t = V(), s = V(); for (let i = 0; i < n; i++) { const [p, d, ao = 1] = ort(i); q.set(R() - .5, R() - .5, R() - .5); t.copy(d).multiplyScalar(.7).add(q).normalize(); q.set(R() - .5, R() - .5, R() - .5); s.crossVectors(t, q).normalize(); const l = sz * (.7 + .7 * R()), b = l * .30, c = cols[R() * cols.length | 0], k = (.75 + .5 * R()) * ao, no = d.clone().multiplyScalar(1.4).add(q.crossVectors(s, t).multiplyScalar(R() < .5 ? .6 : -.6)).normalize(), A = p, m = p.clone().addScaledVector(t, l * .5), e = p.clone().addScaledVector(t, l), u = m.clone().addScaledVector(s, b), v = m.clone().addScaledVector(s, -b), um = q.crossVectors(s, t).dot(d) < 0; for (const x of um ? [A, u, e, A, e, v] : [A, e, u, A, v, e]) { P.push(x.x, x.y, x.z); N.push(no.x, no.y, no.z); C.push(c[0] * k, c[1] * k, c[2] * k); } }
   const nV = P.length / 3; for (let i = 0; i < nV; i++) { B.P.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); B.N.push(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]); B.C.push(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]); B.E.push(0); B.U.push(.992, .992); B.Q.push(R(), R(), STOFF_NR.glatt); }
 }

@@ -71,12 +71,13 @@ const mAO = fsMat(GLSL_NOISE + `uniform sampler2D tD;uniform vec2 uTan,px;unifor
   vec3 vp(vec2 u){float z=lz(u);return vec3((u*2.-1.)*uTan*z,z);}
   void main(){vec3 p=vp(vUv);float key=clamp(p.z/220.,0.,1.);vec3 pk=vec3(1.,floor(key*255.)/255.,fract(key*255.));if(p.z>200.){gl_FragColor=vec4(pk,1.);return;}
     vec3 a=p-vp(vUv-vec2(px.x,0.)),b=vp(vUv+vec2(px.x,0.))-p,c=p-vp(vUv-vec2(0.,px.y)),d=vp(vUv+vec2(0.,px.y))-p;vec2 ra=px*3.;vec3 dx=vUv.x<ra.x?b:vUv.x>1.-ra.x?a:abs(a.z)<abs(b.z)?a:b,dy=vUv.y<ra.y?d:vUv.y>1.-ra.y?c:abs(c.z)<abs(d.z)?c:d,n=normalize(cross(dx,dy));if(n.z>0.)n=-n;
-    float sum=0.,ph=ign(gl_FragCoord.xy)*6.2831853,bias=.012+p.z*.0025;float R=uR*(1.+p.z*.02),R2=R*R,rp=min(R*uP/p.z,uP*.16);
+    float sum=0.,ph=ign(gl_FragCoord.xy)*6.2831853,bias=.012+p.z*.0025;float R=uR*(.26+.74*smoothstep(1.,9.,p.z))*(1.+p.z*.02),R2=R*R,rp=min(R*uP/p.z,uP*.16);
     for(int i=0;i<14;i++){float t=(float(i)+.5)/14.,an=t*31.4159+ph;vec2 u=vUv+vec2(cos(an),sin(an))*t*rp*px;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;vec3 v=vp(u)-p;float vv=dot(v,v),vn=dot(v,n)-bias,f=max(R2-vv,0.);sum+=f*f*f*max(vn/(vv+.012*R2),0.);}
-    float A=max(0.,1.-sum*(5.*1.15/14.)*R/(R2*R2*R2));pk.x=mix(A,1.,smoothstep(120.,200.,p.z));gl_FragColor=vec4(pk,1.);}`,
+    float A=.20+.80*max(0.,1.-sum*(5.*1.15/14.)*R/(R2*R2*R2)); // ganz schwarz wird es nie, Nachbarflächen werfen Licht zurück
+    pk.x=mix(A,1.,smoothstep(120.,200.,p.z));gl_FragColor=vec4(pk,1.);}`,
   { tD: { value: null }, uTan: { value: new THREE.Vector2() }, px: { value: new THREE.Vector2() }, uN: { value: .06 }, uF: { value: 2400 }, uP: { value: 500 }, uR: { value: 1.05 } }, { blending: THREE.NoBlending });
 const mAOB = fsMat(`uniform sampler2D tA;uniform vec2 d;float k(vec4 q){return q.g+q.b/255.;}
-  void main(){vec4 c=texture2D(tA,vUv);float z=k(c),s=c.r*.2,w=.2;for(int i=1;i<=4;i++){float g=.2*exp(-float(i*i)*.09);for(int j=-1;j<=1;j+=2){vec4 q=texture2D(tA,vUv+d*float(i*j)*1.6);float x=g*max(0.,1.-abs(k(q)-z)*(26./(z+.004)));s+=q.r*x;w+=x;}}gl_FragColor=vec4(s/w,c.gb,1.);}`, { tA: { value: null }, d: { value: new THREE.Vector2() } }, { blending: THREE.NoBlending });
+  void main(){vec4 c=texture2D(tA,vUv);float z=k(c),s=c.r*.2,w=.2;for(int i=1;i<=5;i++){float g=.2*exp(-float(i*i)*.06);for(int j=-1;j<=1;j+=2){vec4 q=texture2D(tA,vUv+d*float(i*j));float x=g*max(0.,1.-abs(k(q)-z)*(26./(z+.004)));s+=q.r*x;w+=x;}}gl_FragColor=vec4(s/w,c.gb,1.);}`, { tA: { value: null }, d: { value: new THREE.Vector2() } }, { blending: THREE.NoBlending });
 const mFinal = fsMat(GLSL_NOISE + `
   uniform sampler2D tA,tS,tM,tB,tK,tO;uniform float uExpo,uAsp,uTime,uCA,uFlash,uSat,uFade,uAO,uKon;uniform vec4 uShock[4];uniform vec4 uHole;uniform vec3 uTint;uniform vec2 uRes;
   vec3 film(vec3 x){ // Filmkurve nach Uchimura: gerade Mitte, sanfte Lichter, satte Schwärzen
@@ -115,10 +116,10 @@ const _pv = V();
 function toScreen(p, o) { _pv.set(p.x, p.y, p.z).applyMatrix4(camera.matrixWorldInverse); const z = -_pv.z; if (z < .1) return false; _pv.applyMatrix4(camera.projectionMatrix); o.x = _pv.x * .5 + .5; o.y = _pv.y * .5 + .5; o.z = z; return true; }
 function shock(p, speed, max, str) { FXV.shocks.push({ x: p.x, y: p.y, z: p.z, r: .5, speed, max, str }); if (FXV.shocks.length > 4) FXV.shocks.shift(); }
 
-const renderHooks = { reflect: null, schatten: null };
+const renderHooks = { vorher: null, reflect: null, schatten: null };
 function renderFrame() {
   const q = G.q; U.uProj.value = viewH * .5 * camera.projectionMatrix.elements[5]; U.uNear.value = camera.near; U.uFar.value = camera.far;
-  if (renderHooks.schatten) renderHooks.schatten(); if (renderHooks.reflect) renderHooks.reflect();
+  if (renderHooks.vorher) renderHooks.vorher(); if (renderHooks.schatten) renderHooks.schatten(); if (renderHooks.reflect) renderHooks.reflect();
   // 1 Welt
   renderer.setRenderTarget(RT.main); renderer.clear(true, true, false); renderer.render(scene, camera);
   if (RT.ao) { const u = mAO.uniforms, [a, b] = RT.ao, P = camera.projectionMatrix.elements; u.tD.value = RT.main.depthTexture; u.uTan.value.set(1 / P[0], 1 / P[5]); u.px.value.set(1 / viewW, 1 / viewH); u.uN.value = camera.near; u.uF.value = camera.far; u.uP.value = viewH * .5 * P[5]; pass(mAO, a, false); mAOB.uniforms.tA.value = a.texture; mAOB.uniforms.d.value.set(1 / a.width, 0); pass(mAOB, b, false); mAOB.uniforms.tA.value = b.texture; mAOB.uniforms.d.value.set(0, 1 / a.height); pass(mAOB, a, false); }

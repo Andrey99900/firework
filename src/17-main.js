@@ -22,7 +22,7 @@ function contacts() {
 }
 
 const hideHand = () => { VM.visible = false; if (Ghost.mesh) Ghost.mesh.visible = false; if (Ghost.ring) Ghost.ring.visible = false; };
-let last = 0, slowF = 0, fastF = 0, fpsT = 0, fpsN = 0, clockT = 5; const perf = { fps: 60, cpu: 0 };
+let last = 0, fpsT = 0, fpsN = 0, clockT = 5; const perf = { fps: 60, cpu: 0 };
 function step(rdt) { // ein Bild Spielzeit
   const live = G.mode !== 'pause'; G.real += rdt; G.scale = damp(G.scale, G.scaleGoal, 9, rdt); if (Math.abs(G.scale - G.scaleGoal) < .004) G.scale = G.scaleGoal; const dt = live ? Math.min(rdt, G.mode === 'show' || G.mode === 'menu' ? .1 : 1 / 30) * G.scale : 0; G.dt = dt; const wa = G.real * .05; G.wind.set((1.2 + Math.sin(wa) * 1.4) * SET.wind * 3, 0, Math.cos(wa * .7) * 1.6 * SET.wind);
   if (G.mode === 'show') Show.tick(rdt); if (dt > 0) {
@@ -31,11 +31,24 @@ function step(rdt) { // ein Bild Spielzeit
   shakeV = Math.max(0, shakeV - rdt * (1.1 + shakeV * 1.2)); if (G.mode === 'show') { hideHand(); Show.camera(rdt); } else if (base === 'menu') { hideHand(); Menu.camera(); } else tickPlayer(dt, rdt); const e = camera.matrixWorld.elements, l = Math.hypot(e[0], e[2]) || 1; camR.x = e[0] / l; camR.z = e[2] / l;
   LM.tick(Math.max(dt, .0001)); tickFx(dt, rdt); tickPools(); LampMap.tick(); Scorch.tick(); Krater.tick(); Gras.tick(); WU.uLampK.value = ENV.lamp; clockT -= rdt; if (clockT < 0) { clockT = 5; church.clock(); } Snd.listen(camera); Snd.tick(); Bubbles.tick(rdt); Linse.tick(rdt); if (G.hud) tickHud(rdt); Silvester.tick(rdt);
 }
+// Leistung nachregeln: erst weniger Bildpunkte, reicht das nicht, eine Grafikstufe tiefer. Eine von Hand gewählte Stufe bleibt
+const Takt = {
+  s: 0, n: 0, ruhe: 2, gut: 0, nix: 0, vor: 0, alt: 1, lahm: 0, probe: null, aus: false,
+  neu() { this.s = this.n = this.gut = this.nix = this.vor = this.lahm = 0; this.ruhe = 2; this.aus = false; this.probe = null; },
+  tick(rdt) {
+    this.s += rdt; if (this.aus || ++this.n < 8 || this.s < 1.1) return; const m = this.s / this.n, p = this.probe; this.s = this.n = 0; if (this.ruhe > 0) { this.ruhe--; return; }
+    const fest = m > .031 && m < .036; // genau 30 Bilder je Sekunde gibt oft das Gerät vor, dann hilft Senken nicht
+    if (p) { this.probe = null; if (fest && m > p.m * .95) { setQuality(p.q); this.aus = true; return; } saveSet(); ui.toast(`Grafik auf „${G.q.name}“ gestellt, damit es flüssig läuft. Ändern kannst du das in den Einstellungen.`, 6); }
+    if (m < 1 / 42) { this.vor = this.nix = this.lahm = 0; if (m < 1 / 56 && resScale < 1 && ++this.gut > 6) { this.gut = 0; resScale = Math.min(1, resScale * 1.1); resize(); } return; }
+    this.gut = -8; this.nix = this.vor && m > this.vor * .95 ? this.nix + 1 : 0; this.lahm = m > .06 ? this.lahm + 1 : 0; const L = Object.keys(QUALITY), i = L.indexOf(SET.q);
+    if (i > 0 && !SET.qFest && (this.lahm > 1 || resScale < .66)) { const q = SET.q; setQuality(L[i - 1]); this.neu(); this.probe = { q, m }; return; }
+    if (fest && this.nix > 2) { this.aus = true; resScale = this.alt; resize(); return; }
+    if (resScale > .46) { if (!this.vor) this.alt = resScale; this.vor = m; resScale = Math.max(.45, resScale * .86); resize(); }
+  },
+};
 function frame(now) {
   requestAnimationFrame(frame); const rdt = clamp((now - last) / 1000, .001, .25); last = now; const a = performance.now(); step(rdt); renderFrame(); if (Photo.shot) snap(); perf.cpu = lerp(perf.cpu, performance.now() - a, .05); fpsT += rdt; fpsN++; if (fpsT > .5) { perf.fps = fpsN / fpsT; fpsT = fpsN = 0; }
-  if (SET.autoRes && G.frame++ > 90 && !document.hidden) { // Auflösung sanft nachregeln
-    if (rdt > 1 / 42) { slowF++; fastF = 0; } else if (rdt < 1 / 56) { fastF++; slowF = Math.max(0, slowF - .5); } if (slowF > 40 && resScale > .46) { resScale = Math.max(.45, resScale * .86); slowF = 0; fastF = -600; resize(); } else if (fastF > 420 && resScale < 1) { resScale = Math.min(1, resScale * 1.1); fastF = 0; resize(); }
-  }
+  if (SET.autoRes && !document.hidden) Takt.tick(rdt);
 }
 
 async function boot() {

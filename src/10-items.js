@@ -5,17 +5,53 @@ class Batch { // alle Exemplare eines Gegenstands in einem Zeichenaufruf
   constructor(geo, mat, cap = 16) { this.geo = geo; this.mat = mat; this.n = 0; this.free = []; this.mk(cap); }
   mk(cap) {
     const m = new THREE.InstancedMesh(this.geo, this.mat, cap), o = this.mesh; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; m.setColorAt(0, _col.setRGB(1, 1, 1)); m.instanceColor.array.fill(1);
-    if (o) { m.instanceMatrix.array.set(o.instanceMatrix.array); m.instanceColor.array.set(o.instanceColor.array); scene.remove(o); o.dispose(); } m.count = this.n; scene.add(m); this.mesh = m; this.cap = cap;
+    if (o) { m.instanceMatrix.array.set(o.instanceMatrix.array); m.instanceColor.array.set(o.instanceColor.array); scene.remove(o); o.dispose(); } m.count = this.n; m.visible = !this.S; scene.add(m); this.mesh = m; this.cap = cap;
   }
   alloc() { let i; if (this.free.length) i = this.free.pop(); else { if (this.n >= this.cap) this.mk(this.cap * 2); i = this.n++; this.mesh.count = this.n; } this.tint(i, 1, 1, 1); return i; }
   release(i) { this.mesh.setMatrixAt(i, _m.makeScale(0, 0, 0)); this.mesh.instanceMatrix.needsUpdate = true; this.free.push(i); }
   put(i, b, s) { this.mesh.setMatrixAt(i, _m.compose(_va.set(b.x, b.y, b.z), _qa.set(b.qx, b.qy, b.qz, b.qw), s || ONE)); this.mesh.instanceMatrix.needsUpdate = true; }
   tint(i, r, g, b) { this.mesh.setColorAt(i, _col.setRGB(r, g, b)); this.mesh.instanceColor.needsUpdate = true; }
 }
+// Schwere Stapel: gezeichnet wird nur, was im Bild ist, in der Ferne mit dem einfachen Netz.
+// Schatten wirft immer das einfache, je Kachel nur das, was hineinreicht
+const Stapel = {
+  L: [], leute: [], fr: new THREE.Frustum(), M: new Matrix4(), E: new Float64Array(24), AB: 3000,
+  netz(b, g, sch) { const m = new THREE.InstancedMesh(g, b.mat, b.cap); if (b.mesh) { m.setColorAt(0, _col.setRGB(1, 1, 1)); m.instanceColor.setUsage(THREE.DynamicDrawUsage); } m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = sch; m.count = 0; m.ids = new Int32Array(b.cap); m.idN = -1; m.idV = -1; scene.add(m); return m; },
+  an(b) { const f = b.S ? b.S.g : b.einfach ? b.einfach() : b.geo, k = b.geo.boundingSphere; this.aus(b); b.S = { g: f, r: k.radius + k.center.length(), cap: b.cap, nah: f === b.geo ? null : this.netz(b, b.geo, false), fern: this.netz(b, f, false), sch: b.flach ? null : this.netz(b, f, true), N: new Int32Array(b.cap), F: new Int32Array(b.cap), K: new Float32Array(b.cap * 4), kv: -1, nF: 0, nN: 0 }; b.mesh.visible = false; },
+  aus(b) { if (b.S) for (const m of [b.S.nah, b.S.fern, b.S.sch]) if (m) { scene.remove(m); m.dispose(); } b.S = null; },
+  weg(b) { const g = b.S && b.S.g; this.aus(b); if (g) g.dispose(); const i = this.L.indexOf(b); if (i >= 0) this.L.splice(i, 1); scene.remove(b.mesh); b.geo.dispose(); b.mesh.dispose(); },
+  // Liste ins Netz schreiben; neu hochgeladen wird nur, wenn sich etwas geändert hat
+  fuell(m, A, C, v, L, n) {
+    m.count = n; let neu = m.idN !== n || m.idV !== v; for (let i = 0; i < n && !neu; i++) if (m.ids[i] !== L[i]) neu = true; if (!neu || !n) return; m.idN = n; m.idV = v;
+    const a = m.instanceMatrix.array, c = m.instanceColor && m.instanceColor.array; for (let i = 0; i < n; i++) { const s = L[i]; m.ids[i] = s; for (let k = 0; k < 16; k++) a[i * 16 + k] = A[s * 16 + k]; if (c) for (let k = 0; k < 3; k++) c[i * 3 + k] = C[s * 3 + k]; }
+    for (const x of [m.instanceMatrix, m.instanceColor]) if (x) { x.clearUpdateRanges(); x.addUpdateRange(0, n * x.itemSize); x.needsUpdate = true; }
+  },
+  kugeln(b) { // Mittelpunkt und Reichweite je Exemplar; Reichweite 0 = Platz ist leer
+    const { K, r } = b.S, A = b.mesh.instanceMatrix.array; for (let i = 0; i < b.n; i++) { const o = i * 16, s = Math.max(Math.hypot(A[o], A[o + 1], A[o + 2]), Math.hypot(A[o + 4], A[o + 5], A[o + 6]), Math.hypot(A[o + 8], A[o + 9], A[o + 10])); K[i * 4] = A[o + 12]; K[i * 4 + 1] = A[o + 13]; K[i * 4 + 2] = A[o + 14]; K[i * 4 + 3] = s < 1e-4 ? 0 : s * r; } b.S.kv = b.mesh.instanceMatrix.version;
+  },
+  tick() {
+    this.fr.setFromProjectionMatrix(this.M.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const E = this.E, e = camera.matrixWorld.elements, f = [.5, .8, 1][G.q.detail] * .7 * camera.projectionMatrix.elements[5]; this.fr.planes.forEach((p, i) => { E[i * 4] = p.normal.x; E[i * 4 + 1] = p.normal.y; E[i * 4 + 2] = p.normal.z; E[i * 4 + 3] = p.constant; });
+    for (const b of this.L) {
+      if (!b.S) { if (b.tri === undefined) b.tri = (b.geo.index ? b.geo.index.count : b.geo.attributes.position.count) / 3; if (b.tri * b.n < this.AB) continue; this.an(b); } else if (b.S.cap < b.cap) this.an(b);
+      const S = b.S, im = b.mesh.instanceMatrix, v = im.version + b.mesh.instanceColor.version, K = S.K, weit = b.weit * f; let nF = 0, nN = 0; if (S.kv !== im.version) this.kugeln(b);
+      for (let i = 0; i < b.n; i++) { const o = i * 4, x = K[o], y = K[o + 1], z = K[o + 2], r = K[o + 3]; if (!r) continue; let p = 0; for (; p < 24; p += 4) if (E[p] * x + E[p + 1] * y + E[p + 2] * z + E[p + 3] < -r) break; if (p < 24) continue; if (S.nah && Math.hypot(x - e[12], y - e[13], z - e[14]) - r * .5 < weit) S.N[nN++] = i; else S.F[nF++] = i; }
+      S.nF = nF; S.nN = nN; for (let i = 0; i < nN; i++) S.F[nF + i] = S.N[i]; if (S.sch) S.sch.visible = true; if (S.nah) this.fuell(S.nah, im.array, b.mesh.instanceColor.array, v, S.N, nN); this.fuell(S.fern, im.array, b.mesh.instanceColor.array, v, S.F, nF + nN); S.fern.count = nF;
+    }
+    for (const t of this.leute) for (const m of t.m) m.visible = true;
+  },
+  spiegel(an) { for (const { S } of this.L) if (S) { S.fern.count = S.nF + (an ? S.nN : 0); if (S.nah) S.nah.count = an ? 0 : S.nN; } }, // im See genügt das einfache Netz
+  schatten(cam, kachel) { // nur was in diese Kachel hineinreicht; nah am Spieler haben Leute das feinere Schattennetz
+    const v = cam.matrixWorldInverse.elements, w = cam.right, drin = (x, y, z, r) => Math.abs(v[0] * x + v[4] * y + v[8] * z + v[12]) < w + r && Math.abs(v[1] * x + v[5] * y + v[9] * z + v[13]) < w + r;
+    for (const b of this.L) { const S = b.S; if (!S || !S.sch) continue; const K = S.K, L = S.N; let n = 0; for (let i = 0; i < b.n; i++) { const o = i * 4; if (K[o + 3] && drin(K[o], K[o + 1], K[o + 2], K[o + 3])) L[n++] = i; } this.fuell(S.sch, b.mesh.instanceMatrix.array, b.mesh.instanceColor.array, b.mesh.instanceMatrix.version, L, n); }
+    for (const t of this.leute) { const A = t.A; let n = 0; for (let i = 0; i < t.n; i++) { const o = i * 16; if (drin(A[o + 12], A[o + 13], A[o + 14], .6)) t.L[n++] = i; } const j = kachel || !G.q.detail ? 1 : 0; t.m[1 - j].count = 0; this.fuell(t.m[j], A, null, t.v, t.L, n); }
+  },
+  ohne() { for (const { S } of this.L) if (S && S.sch) S.sch.visible = false; for (const t of this.leute) for (const m of t.m) m.visible = false; },
+};
+renderHooks.vorher = () => Stapel.tick();
 const ONE = V(1, 1, 1);
 const DEFS = new Map(), CATS = [
   { id: 'raketen', name: 'Raketen' }, { id: 'batterien', name: 'Batterien' }, { id: 'bomben', name: 'Kugelbomben' }, { id: 'fontaenen', name: 'Fontänen' }, { id: 'boeller', name: 'Böller' }, { id: 'verboten', name: 'Verboten' }, { id: 'eigene', name: 'Eigenbau' }, { id: 'deko', name: 'Ziele' }, { id: 'szenen', name: 'Aufbauten' }];
-const batchOf = (d, k = 'geo') => { const c = d.batch || (d.batch = {}); if (!c[k]) { const g = d[k](); if (!d.mat) d.mat = d.label ? worldMat({ map: d.label() }) : matProp; c[k] = new Batch(g, d.mat); } return c[k]; };
+const batchOf = (d, k = 'geo') => { const c = d.batch || (d.batch = {}); if (!c[k]) { const g = d[k](); if (!d.mat) d.mat = d.label ? worldMat({ map: d.label() }) : matProp; const b = c[k] = new Batch(g, d.mat); b.weit = d.weit || clamp(Math.hypot(...d.half) * 16, 7, 26); if (k === 'geo') b.einfach = () => { mbGrob = true; try { return (d.fern || d.geo)(); } finally { mbGrob = false; } }; Stapel.L.push(b); } return c[k]; };
 
 const Ents = [], Active = new Set(); let entId = 1;
 class Ent {

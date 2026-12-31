@@ -6,13 +6,13 @@
 // ============================================================
 const skyDir = V(-.42, .52, -.81).normalize(); // Richtung zu Sonne oder Mond
 const LU = {
-  uT: U.uT, uLP: U.uLP, uLC: U.uLC, uLN: { value: 0 }, uBK: { value: 0 }, uFogC: U.uFogC, uFogD: U.uFogD, uGlow: U.uGlow, uFogS: { value: V() },
+  uT: U.uT, uLP: U.uLP, uLC: U.uLC, uLN: { value: 0 }, uLK: { value: .4 }, uBK: { value: 0 }, uFogC: U.uFogC, uFogD: U.uFogD, uGlow: U.uGlow, uFogS: { value: V() },
   uSunD: { value: skyDir }, uSunE: { value: V() }, uSH: { value: Array.from({ length: 9 }, () => V()) }, uBoden: { value: V() },
   tDome: { value: null }, uDomeL: { value: 8 }, tSh: { value: null }, uSM: { value: Array.from({ length: 4 }, () => new Matrix4()) }, uSI: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
 };
 // Alle Helligkeiten so, dass eine weiße Fläche im Licht der Stärke 1 mit 1 leuchtet
 const GLSL_LICHT = `
-uniform vec3 uSunD,uSunE,uSH[9],uFogC,uFogS,uGlow,uBoden;uniform float uFogD,uT,uDomeL,uBK;uniform int uLN;uniform vec4 uLP[${NL}];uniform vec3 uLC[${NL}];
+uniform vec3 uSunD,uSunE,uSH[9],uFogC,uFogS,uGlow,uBoden;uniform float uFogD,uT,uDomeL,uBK,uLK;uniform int uLN;uniform vec4 uLP[${NL}];uniform vec3 uLC[${NL}];
 uniform highp sampler2DShadow tSh;uniform mat4 uSM[4];uniform vec4 uSI[4];uniform sampler2D tDome;
 float lum(vec3 c){return dot(c,vec3(.25,.65,.10));}
 vec2 domUV(vec3 d){float l=length(d.xz);return d.xz/max(l,1e-5)*(acos(clamp(d.y,0.,1.))*.6366198)*.49+.5;}
@@ -35,11 +35,12 @@ float sonne(vec3 p,vec3 n){float s=0.,w=1.;for(int i=0;i<KASK;i++){float m,v=kac
 float glanz(vec3 n,vec3 v,vec3 l,float a){vec3 h=normalize(l+v);float nh=max(dot(n,h),0.),lh=max(dot(l,h),0.),a2=a*a,d=nh*nh*(a2-1.)+1.00001;return min(a2/(d*d*max(.1,lh*lh)*(a*4.+2.)),40.);}
 vec2 envB(float ro,float nv){vec4 r=ro*vec4(-1.,-.0275,-.572,.022)+vec4(1.,.0425,1.04,-.04);float a=min(r.x*r.x,exp2(-9.28*nv))*r.x+r.y;return vec2(-1.04,1.04)*a+r.zw;}
 // Feuerwerk und Flammen: gestreutes und gespiegeltes Licht
-void lichter(vec3 p,vec3 n,vec3 ng,vec3 v,float a,inout vec3 D,inout vec3 S){for(int i=0;i<${NL};i++){if(i>=uLN)break;vec3 l=uLP[i].xyz-p;float q=dot(l,l);vec3 c=uLC[i]*.3183/(q+uLP[i].w);l/=sqrt(q)+1e-4;float nl=max(dot(n,l),0.);
+// Feuerwerk und Lampen: Die Summe läuft sanft in eine Grenze, damit der Boden auch unter vielen Bomben Zeichnung behält
+void lichter(vec3 p,vec3 n,vec3 ng,vec3 v,float a,inout vec3 D,inout vec3 S){vec3 d0=vec3(0.),s0=vec3(0.);for(int i=0;i<${NL};i++){if(i>=uLN)break;vec3 l=uLP[i].xyz-p;float q=dot(l,l);vec3 c=uLC[i]*.3183/(q+uLP[i].w);l/=sqrt(q)+1e-4;float nl=max(dot(n,l),0.);
   #if KASK==3
   if(i==0&&uBK>.5&&nl>0.){float m;c*=kachel(3,p,ng,m);}
   #endif
-  D+=c*nl;S+=c*nl*glanz(n,v,l,a);}}
+  d0+=c*nl;s0+=c*nl*glanz(n,v,l,a);}float k=1./(1.+max(d0.r,max(d0.g,d0.b))*uLK);D+=d0*k;S+=s0*k;}
 vec3 dunst(vec3 c,vec3 p,vec3 v,float D,inout float aI){float h=(p.y-cameraPosition.y)/170.;h=abs(h)<.01?1.:(1.-exp(-h))/h;float f=1.-exp(-D*uFogD*h);aI*=1.-f;return mix(c,uFogC+uGlow+uFogS*pow(max(dot(-v,uSunD),0.),5.),f);}
 vec3 lichtS(vec3 p,vec3 n,vec3 ng,vec3 v,vec3 alb,float ro,float met,float oc,float sh,float haut,out float aI){
   vec3 F0=mix(vec3(.04),alb,met),dif=alb*(1.-met);float a=max(ro*ro,.0016),nv=max(dot(n,v),0.),nl=max(dot(n,uSunD),0.);
@@ -55,7 +56,7 @@ const mitLicht = m => { Object.assign(m.defines || (m.defines = {}), LDEF()); li
 const tiefeMat = (o = {}) => new THREE.ShaderMaterial({ uniforms: o.uniforms || {}, vertexShader: `${o.vor || ''}\nvoid main(){vec4 q=vec4(position,1.);${o.form || ''}\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\n${o.nach || 'gl_Position=projectionMatrix*modelViewMatrix*q;'}}`, fragmentShader: o.frag || 'void main(){}', side: THREE.DoubleSide, colorWrite: false, blending: THREE.NoBlending, polygonOffset: true, polygonOffsetFactor: 1.4, polygonOffsetUnits: 3 });
 const matTiefe = tiefeMat();
 const Schatten = {
-  RAD: [13, 46, 170], VOR: [8, 28, 90], cams: [], alt: [], n: 0, blitz: null, an: false,
+  RAD: [13, 46, 170], VOR: [8, 28, 90], cams: [], alt: [], n: 0, blitz: null, bn: -9,
   build() {
     if (this.rt) { this.rt.depthTexture.dispose(); this.rt.dispose(); this.rt = null; }
     const s = G.q.shadow * 2; this.S = s; const d = new THREE.DepthTexture(s, s, G.q.shadow > 1024 ? THREE.UnsignedIntType : THREE.UnsignedShortType); d.magFilter = d.minFilter = THREE.LinearFilter; d.compareFunction = THREE.LessEqualCompare;
@@ -73,16 +74,16 @@ const Schatten = {
     const e = camera.matrixWorld.elements, cx = e[12], cz = e[14]; let fx = -e[8], fz = -e[10]; const l = Math.hypot(fx, fz) || 1; fx /= l; fz /= l; this.n++; const tun = [];
     for (let i = 0; i < G.q.kask; i++) {
       const k = G.q.kask === 2 ? i + (i ? .35 : 0) : i, r = G.q.kask === 2 ? [15, 80][i] : this.RAD[i], v = G.q.kask === 2 ? [8, 40][i] : this.VOR[i], x = cx + fx * v, z = cz + fz * v, a = this.alt[i], w = a ? Math.hypot(a.x - x, a.z - z) / r : 9, alter = a ? this.n - a.n : 999;
-      if (w > [.02, .06, .12][i] || alter >= [G.q.pcf ? 1 : 2, 4, 70][i]) { this.stelle(i, skyDir, x, z, r); this.alt[i] = { x, z, n: this.n }; tun.push(i); }
+      if (w > [.02, .06, .12][i] || alter >= [G.q.pcf ? 1 : 2, G.q.pcf ? 4 : 12, 70][i]) { this.stelle(i, skyDir, x, z, r); this.alt[i] = { x, z, n: this.n }; tun.push(i); }
     }
-    if (this.blitz && G.q.kask === 3) { const b = this.blitz; this.stelle(3, b.dir, b.x, b.z, 80); tun.push(3); }
+    if (!this.blitz) this.bn = -9; else if (G.q.kask === 3 && this.n - this.bn > 1) { const b = this.blitz; this.bn = this.n; this.stelle(3, b.dir, b.x, b.z, 80); tun.push(3); }
     if (!tun.length) return; const T = G.q.shadow, sw = [];
-    scene.traverseVisible(o => { if (o.castShadow && (o.isMesh || o.isInstancedMesh)) { sw.push(o, o.material); o.material = o.userData.tiefe || matTiefe; o.layers.enable(1); if (o.nS !== undefined) o.count = o.nS; } });
-    renderer.setRenderTarget(null); for (const i of tun) { const X = (i & 1) * T, Y = (i >> 1) * T; this.rt.viewport.set(X, Y, T, T); this.rt.scissor.set(X, Y, T, T); renderer.setRenderTarget(this.rt); renderer.clear(false, true, false); renderer.render(scene, this.cams[i]); renderer.setRenderTarget(null); }
-    for (let i = 0; i < sw.length; i += 2) { sw[i].material = sw[i + 1]; sw[i].layers.disable(1); if (sw[i].nS !== undefined) sw[i].count = sw[i].n0; }
+    const weit = []; scene.traverseVisible(o => { if (o.castShadow && o.isMesh) { sw.push(o, o.material); o.material = o.userData.tiefe || matTiefe; o.layers.enable(1); if (o.nurWeit) weit.push(o); } });
+    renderer.setRenderTarget(null); for (const i of tun) { const X = (i & 1) * T, Y = (i >> 1) * T; this.rt.viewport.set(X, Y, T, T); this.rt.scissor.set(X, Y, T, T); renderer.setRenderTarget(this.rt); renderer.clear(false, true, false); Stapel.schatten(this.cams[i], i); for (const o of weit) o.visible = i === G.q.kask - 1; renderer.render(scene, this.cams[i]); renderer.setRenderTarget(null); }
+    for (const o of weit) o.visible = true; for (let i = 0; i < sw.length; i += 2) { sw[i].material = sw[i + 1]; sw[i].layers.disable(1); }
   },
 };
-renderHooks.schatten = () => { if (Schatten.rt) Schatten.render(); };
+renderHooks.schatten = () => { if (Schatten.rt) Schatten.render(); Stapel.ohne(); };
 
 const LM = {
   list: [],
@@ -116,7 +117,7 @@ const TIMES = {
   tag:        { name: 'Tag', h: 44, az: 312, K: 2.9, trueb: 1.25, wolk: .42, him: 1.7, expo: .76, glut: 3.4, lamp: 0, star: 0, bloom: [2.6, 4.7], fog: .00050, kon: 1.09, blitz: 14 },
   abend:      { name: 'Abendsonne', h: 11, az: 262, K: 3.2, trueb: 1.5, wolk: .44, him: 1.5, ms: [.006, .016, .040], expo: 1.12, glut: 2.2, lamp: .22, star: 0, bloom: [1.9, 4], fog: .0009, kon: 1.10, blitz: 7 },
   daemmerung: { name: 'Dämmerung', h: -3.2, az: 276, K: 38, trueb: 1.3, wolk: .42, ms: [.018, .040, .092], expo: 1.15, glut: 1.25, lamp: .85, star: .35, bloom: [.8, 2], fog: .0011, kon: 1.12, mond: .16, blitz: 1.6 },
-  nacht:      { name: 'Nacht', h: 31, az: 333, K: 0, trueb: 1, wolk: .40, expo: 1.32, glut: 1, lamp: 1, star: 1, bloom: [.55, 1.6], fog: .0016, kon: 1.08, top: [.0022, .0046, .0150], hor: [.0085, .0140, .0330], mond: .20, blitz: 1 },
+  nacht:      { name: 'Nacht', h: 31, az: 333, K: 0, trueb: 1, wolk: .40, expo: 1.42, glut: 1, lamp: 1, star: 1, bloom: [.55, 1.6], fog: .0016, kon: 1.08, top: [.0040, .0084, .0255], hor: [.0160, .0255, .0560], mond: .42, blitz: 1 },
 };
 const ENV = { expo: 1.2, lamp: 1, cur: null, blitz: 1 };
 const GLSL_LUFT = `
@@ -218,7 +219,7 @@ const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mSky); skyMe
 
 const envHooks = [];
 function setTime(name) {
-  const k = TIMES[name] ? name : 'tag', e = TIMES[k]; SET.time = k; ENV.cur = e; ENV.expo = e.expo * (SET.jahr === 'winter' && e.h > 0 && e.K ? .74 : 1); ENV.lamp = e.lamp; ENV.blitz = e.blitz; ENV.nacht = !e.K; mBright.uniforms.uTh.value.set(...e.bloom); mFinal.uniforms.uKon.value = e.kon;
+  const k = TIMES[name] ? name : 'tag', e = TIMES[k]; SET.time = k; ENV.cur = e; ENV.expo = e.expo * (SET.jahr === 'winter' && e.h > 0 && e.K ? .74 : 1); LU.uLK.value = e.expo / 3.2; ENV.lamp = e.lamp; ENV.blitz = e.blitz; ENV.nacht = !e.K; mBright.uniforms.uTh.value.set(...e.bloom); mFinal.uniforms.uKon.value = e.kon;
   if (e.h < 0) skyDir.set(-.45, .55, -.70).normalize(); Himmel.backen(e, k); U.uFogD.value = e.fog; U.uSnowA.value = k === 'tag' || k === 'abend' ? .5 : 1; Schatten.neu();
   const s = mSky.uniforms, a = (90 - e.az) * Math.PI / 180, h = e.h * Math.PI / 180; s.uSunD.value.set(Math.cos(h) * Math.cos(a), Math.sin(h), -Math.cos(h) * Math.sin(a)); s.uSunC.value.set(...(e.K && e.h > 0 ? Himmel.sun : [0, 0, 0])); s.uStar.value = e.star; s.uMo.value = e.star; s.uAur.value = SET.aurora && e.star ? 1 : 0;
   U.uGlut.value = e.glut; U.uSonE.value.copy(LU.uSunE.value); U.uSonD.value.copy(skyDir); for (const f of envHooks) f(e, k);

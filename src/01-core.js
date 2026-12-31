@@ -48,16 +48,16 @@ const store = {
 const coarse = matchMedia('(pointer: coarse)').matches;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Grafikstufen. emb = Funken pro Schweif, shadow = Kachelgröße der Schattenkarte, ao = Verdeckung (Teiler), dome = Himmelskarte, halme = Grasbüschel in Tausend
+// Grafikstufen. emb = Funken pro Schweif, shadow = Kachelgröße der Schattenkarte, ao = Verdeckung (Teiler), dome = Himmelskarte, gras = Reichweite der drei Rasenringe in m
 const QUALITY = {
-  low:    { name: 'Niedrig', res: .75, dpr: 1.25, msaa: 0, emb: 14, lights: 3,  shadow: 1024, kask: 2, pcf: 0, ao: 0, smokeDiv: 3, reflect: 0,   bloom: 5, snow: 900,  dome: 1024, wolk: 26, halme: 5,  detail: 0 },
-  medium: { name: 'Mittel',  res: .9,  dpr: 1.25, msaa: 0, emb: 22, lights: 5,  shadow: 1024, kask: 3, pcf: 1, ao: 2, smokeDiv: 2, reflect: .35, bloom: 6, snow: 2000, dome: 1024, wolk: 34, halme: 16, detail: 1 },
-  high:   { name: 'Hoch',    res: 1,   dpr: 1.5,  msaa: 4, emb: 32, lights: 7,  shadow: 2048, kask: 3, pcf: 2, ao: 2, smokeDiv: 2, reflect: .5,  bloom: 6, snow: 3600, dome: 2048, wolk: 44, halme: 38, detail: 2 },
-  ultra:  { name: 'Ultra',   res: 1,   dpr: 2,    msaa: 4, emb: 48, lights: 10, shadow: 2048, kask: 3, pcf: 2, ao: 1, smokeDiv: 2, reflect: .7,  bloom: 7, snow: 5000, dome: 2048, wolk: 60, halme: 70, detail: 2 },
+  low:    { name: 'Niedrig', res: .75, dpr: 1.25, msaa: 0, emb: 14, lights: 3,  shadow: 1024, kask: 2, pcf: 0, ao: 0, smokeDiv: 3, reflect: 0,   bloom: 5, snow: 900,  dome: 1024, wolk: 26, gras: [0, 3.2, 9],  detail: 0 },
+  medium: { name: 'Mittel',  res: .9,  dpr: 1.25, msaa: 0, emb: 22, lights: 5,  shadow: 1024, kask: 3, pcf: 1, ao: 2, smokeDiv: 2, reflect: .35, bloom: 6, snow: 2000, dome: 1024, wolk: 34, gras: [2.4, 6, 16], detail: 1 },
+  high:   { name: 'Hoch',    res: 1,   dpr: 1.5,  msaa: 4, emb: 32, lights: 7,  shadow: 2048, kask: 3, pcf: 2, ao: 2, smokeDiv: 2, reflect: .5,  bloom: 6, snow: 3600, dome: 2048, wolk: 44, gras: [4, 9, 22], detail: 2 },
+  ultra:  { name: 'Ultra',   res: 1,   dpr: 2,    msaa: 4, emb: 48, lights: 10, shadow: 2048, kask: 3, pcf: 2, ao: 1, smokeDiv: 2, reflect: .7,  bloom: 7, snow: 5000, dome: 2048, wolk: 60, gras: [6, 14, 30], detail: 2 },
 };
 
 const SET = Object.assign({
-  q: coarse ? 'low' : 'high', autoRes: true, vol: .8, music: .85, sens: 1, invY: false, fov: 75,
+  q: coarse ? 'low' : 'high', qFest: false, autoRes: true, vol: .8, music: .85, sens: 1, invY: false, fov: 75,
   fassung: 2, time: 'tag', jahr: 'sommer', snow: true, aurora: false, wind: .35, bubbles: true, shake: !calm, flash: !calm, blut: true,
 }, (s => { if (s.fassung !== 2) { delete s.time; delete s.jahr; s.fassung = 2; } return s; })(store.get('settings', {}) || {}));
 if (!QUALITY[SET.q]) SET.q = 'high'; if (SET.jahr !== 'winter') SET.jahr = 'sommer';
@@ -66,7 +66,7 @@ const saveSet = () => store.set('settings', SET);
 // Spielzustand
 const G = {
   t: 0, real: 0, dt: 0, scale: 1, scaleGoal: 1, slow: false, mode: 'menu', // menu | play | pause | bag | lab
-  wind: V(1.4, 0, .5), q: QUALITY[SET.q], hud: true, frame: 0,
+  wind: V(1.4, 0, .5), q: QUALITY[SET.q], hud: true,
 };
 
 // Zeitgesteuerte Aktionen in Spielzeit (absteigend sortiert, letzte zuerst dran)
@@ -114,16 +114,18 @@ const KANTE = (() => {
   for (let a = 0; a < 3; a++) for (const s of [-1, 1]) quad(id(a, s, -1, -1), id(a, s, 1, -1), id(a, s, 1, 1), id(a, s, -1, 1));
   for (let a = 0; a < 3; a++) for (const s of [-1, 1]) for (const t of [-1, 1]) quad(id(a, s, t, -1), id(a, s, t, 1), id((a + 1) % 3, t, 1, s), id((a + 1) % 3, t, -1, s)); // Kante zwischen Achse a und der nächsten
   for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) tri(id(0, x, y, z), id(1, y, z, x), id(2, z, x, y));
-  return { N: new Float32Array(N), S, I, T: new Float32Array(T) };
+  return { N: new Float32Array(N), S, I, F: I.slice(0, 36), T: new Float32Array(T) };
 })();
 function kantenBox(w, h, d, b) {
+  const glatt = mbGrob || b < .015 && !G.q.detail; if (glatt) b = 0; // grob: nur die sechs Seiten
   const p = new Float32Array(72), H = [w / 2, h / 2, d / 2], { N, S } = KANTE; for (let i = 0; i < 72; i++) p[i] = S[i] * (H[i % 3] - (N[i] ? 0 : b));
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(KANTE.T, 2)); g.setIndex(KANTE.I); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(KANTE.T, 2)); g.setIndex(glatt ? KANTE.F : KANTE.I); return g;
 }
 const AUTOST = {}; for (const c of ['#8a6238', '#6d4a28', '#c9a36a', '#9a6f42', '#8a5c30', '#54402a', '#43321f', '#6d5439', '#5f4830', '#5b4a35', '#4a3018', '#4a2f1a']) AUTOST[c] = 'holz'; for (const c of ['#b48a5a', '#a77b46', '#7a5a34', '#4a2508']) AUTOST[c] = 'karton'; for (const c of ['#8b9098', '#c9ced6', '#b9bec7', '#d6dae0', '#aab0b8', '#777d86', '#555b64', '#c9a227', '#d9a21b']) AUTOST[c] = ['metall', 2]; for (const c of ['#3b3f46', '#2a2d33', '#5e636b', '#4a4f57', '#23262c', '#17191d', '#17181c']) AUTOST[c] = ['metall', 1];
 let mbZ = 1; const mbR = () => { mbZ = Math.imul(mbZ, 1103515245) + 12345 | 0; return (mbZ >>> 8 & 65535) / 65536; };
+let mbGrob = false; // baut Gegenstände vereinfacht: scharfe Kanten, weniger Ecken an Rundungen. Für die Ferne und die Schatten
 class MB {
-  constructor(fase = .007) { this.P = []; this.N = []; this.C = []; this.E = []; this.U = []; this.Q = []; this.T = null; this.fase = fase; this.tri = false; this.st('glatt'); this.auto = true; } // T: Etikettbereich [u0, v0, u1, v1], sonst weißer Texturpunkt
+  constructor(fase = .007) { this.P = []; this.N = []; this.C = []; this.E = []; this.U = []; this.Q = []; this.T = null; this.fase = mbGrob ? 0 : fase; this.tri = false; this.st('glatt'); this.auto = true; } // T: Etikettbereich [u0, v0, u1, v1], sonst weißer Texturpunkt
   st(name, art = 0, o = {}) { const s = STOFFE[name]; this.M = STOFF_NR[name] + art * .25; this.k = 1 / (s.t * (o.k || 1)); this.kr = 1 / (o.k || 1); this.weit = o.weit === undefined ? !!s.weit : o.weit; this.faser = !!s.faser; this.quer = !!o.quer; this.auto = false; return this; }
   add(g, col, m, em = 0, sh = null) {
     if (this.auto) { const a = this.T ? 'karton' : AUTOST[col]; if (a) { this.st(...[].concat(a)); this.add(g, col, m, em, sh); this.st('glatt'); this.auto = true; return this; } } // ohne ausdrückliche Wahl: Stoff nach Farbe
@@ -152,17 +154,17 @@ class MB {
   mat(x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) { return _m.compose(_vc.set(x, y, z), _qa.setFromEuler(_e.set(rx, ry, rz, 'YXZ')), V(sx, sy, sz)).clone(); }
   // Quader; Kanten sind leicht gebrochen, damit sie das Licht fangen (fase 0 = scharf)
   box(w, h, d, x, y, z, col, r = [0, 0, 0], em = 0, sh, fase) {
-    const b = Math.min(fase === undefined ? this.fase : fase, Math.min(w, h, d) * .22);
+    const ka = fase === undefined ? this.fase : fase, b = mbGrob || ka < .012 && !G.q.detail ? 0 : Math.min(ka, Math.min(w, h, d) * .22);
     if (b > .0004 && em <= 0) return this.add(kantenBox(w, h, d, b), col, this.mat(x, y, z, r[0], r[1], r[2]), em, sh);
     return this.add(prim('box', () => new THREE.BoxGeometry(1, 1, 1)), col, this.mat(x, y, z, r[0], r[1], r[2], w, h, d), em, sh);
   }
   cyl(rt, rb, h, x, y, z, col, r = [0, 0, 0], em = 0, seg = 10, open = false) {
-    const k = rb > 0 ? rt / rb : 1; seg = seg > 7 ? Math.max(seg, Math.min(28, Math.round(10 + rb * 40))) : seg; const g = prim('cyl' + k.toFixed(3) + seg + open, () => new THREE.CylinderGeometry(k, 1, 1, seg, 1, open));
+    const k = rb > 0 ? rt / rb : 1; seg = mbGrob ? Math.min(seg, rb > .2 ? 10 : 6) : seg > 7 ? Math.max(seg, Math.min(28, Math.round(10 + rb * 40))) : seg; const g = prim('cyl' + k.toFixed(3) + seg + open, () => new THREE.CylinderGeometry(k, 1, 1, seg, 1, open));
     return this.add(g, col, this.mat(x, y, z, r[0], r[1], r[2], rb, h, rb), em);
   }
-  cone(rad, h, x, y, z, col, r = [0, 0, 0], em = 0, seg = 8) { return this.add(seg > 7 ? prim('conr' + seg, () => new THREE.ConeGeometry(1, 1, Math.max(seg, 16))) : prim('cone' + seg, () => flat(new THREE.ConeGeometry(1, 1, seg))), col, this.mat(x, y, z, r[0], r[1], r[2], rad, h, rad), em); }
-  sph(rad, x, y, z, col, sc = [1, 1, 1], em = 0, seg = 10) { seg = seg > 7 ? Math.max(seg, Math.min(26, Math.round(11 + rad * 50))) : seg; return this.add(prim('sph' + seg, () => new THREE.SphereGeometry(1, seg, Math.max(4, seg * .7 | 0))), col, this.mat(x, y, z, 0, 0, 0, rad * sc[0], rad * sc[1], rad * sc[2]), em); }
-  tor(rad, tube, x, y, z, col, r = [0, 0, 0], em = 0, arc = TAU) { return this.add(prim('tor' + (tube / rad).toFixed(2) + arc.toFixed(2), () => new THREE.TorusGeometry(1, tube / rad, 8, 26, arc)), col, this.mat(x, y, z, r[0], r[1], r[2], rad, rad, rad), em); }
+  cone(rad, h, x, y, z, col, r = [0, 0, 0], em = 0, seg = 8) { return this.add(seg > 7 ? prim('conr' + (mbGrob ? 7 : seg), () => new THREE.ConeGeometry(1, 1, mbGrob ? 7 : Math.max(seg, 16))) : prim('cone' + seg, () => flat(new THREE.ConeGeometry(1, 1, seg))), col, this.mat(x, y, z, r[0], r[1], r[2], rad, h, rad), em); }
+  sph(rad, x, y, z, col, sc = [1, 1, 1], em = 0, seg = 10) { seg = mbGrob ? Math.min(seg, rad > .2 ? 9 : 6) : seg > 7 ? Math.max(seg, Math.min(26, Math.round(11 + rad * 50))) : seg; return this.add(prim('sph' + seg, () => new THREE.SphereGeometry(1, seg, Math.max(4, seg * .7 | 0))), col, this.mat(x, y, z, 0, 0, 0, rad * sc[0], rad * sc[1], rad * sc[2]), em); }
+  tor(rad, tube, x, y, z, col, r = [0, 0, 0], em = 0, arc = TAU) { return this.add(prim('tor' + (tube / rad).toFixed(2) + arc.toFixed(2) + mbGrob, () => new THREE.TorusGeometry(1, tube / rad, mbGrob ? 4 : 8, mbGrob ? 12 : 26, arc)), col, this.mat(x, y, z, r[0], r[1], r[2], rad, rad, rad), em); }
   // Dreiecksprisma (Giebel): Breite w (x), Höhe h, Tiefe d (z)
   prism(w, h, d, x, y, z, col, r = [0, 0, 0]) {
     const g = prim('prism', () => { const s = new THREE.Shape(); s.moveTo(-.5, 0); s.lineTo(.5, 0); s.lineTo(0, 1); s.closePath(); const e = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }); e.translate(0, 0, -.5); return e; });
@@ -170,7 +172,7 @@ class MB {
   }
   beam(ax, ay, az, bx, by, bz, t, col, em = 0, t2 = t) {
     const a = V(ax, ay, az), b = V(bx, by, bz), d = b.clone().sub(a), l = d.length();
-    const q = new Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), f = Math.min(this.fase, Math.min(t, t2, l) * .22); a.add(b).multiplyScalar(.5);
+    const q = new Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), f = G.q.detail ? Math.min(this.fase, Math.min(t, t2, l) * .22) : 0; a.add(b).multiplyScalar(.5);
     if (f > .0004 && em <= 0) return this.add(kantenBox(t, l, t2, f), col, new Matrix4().compose(a, q, V(1, 1, 1)), em);
     return this.add(prim('box', () => new THREE.BoxGeometry(1, 1, 1)), col, new Matrix4().compose(a, q, V(t, l, t2)), em);
   }
@@ -190,13 +192,31 @@ class MB {
     for (const v of o.C) this.C.push(v); for (const v of o.E) this.E.push(v); for (const v of o.U) this.U.push(v); for (const v of o.Q) this.Q.push(v);
     return this;
   }
-  geo() {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3)); g.setAttribute('aEm', new THREE.Float32BufferAttribute(this.E, 1));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.U, 2)); g.setAttribute('aT', new THREE.Float32BufferAttribute(this.Q, 3));
-    g.computeBoundingSphere(); g.computeBoundingBox(); return g;
+  geo() { return dicht(this, true); }
+}
+// Netz aus einem MB: Gleiche Ecken werden zusammengelegt, die Grafikkarte rechnet dann jede nur einmal
+function dicht(B, uv) {
+  const n = B.E.length, { P, N, C, E, Q, U } = B; let c = 64; while (c < n * 1.6) c <<= 1; const H = new Int32Array(c).fill(-1), I = new Uint32Array(n), K = new Uint32Array(n), t = new Float64Array(1), b = new Int32Array(t.buffer); let m = 0;
+  for (let i = 0; i < n; i++) {
+    const p = i * 3; let h = 17; for (let a = 0; a < 3; a++) { t[0] = P[p + a]; h = Math.imul(h ^ b[0], 0x9E3779B1); h = Math.imul(h ^ b[1] ^ h >>> 15, 0x85EBCA6B); } h = (h ^ h >>> 13) & c - 1;
+    for (; ;) {
+      const j = H[h]; if (j < 0) { H[h] = m; K[m] = i; I[i] = m++; break; } const o = K[j], q = o * 3;
+      if (P[q] === P[p] && P[q + 1] === P[p + 1] && P[q + 2] === P[p + 2] && E[o] === E[i] && Q[q + 2] === Q[p + 2] && Q[q] === Q[p] && Q[q + 1] === Q[p + 1] && (!uv || U[o * 2] === U[i * 2] && U[o * 2 + 1] === U[i * 2 + 1]) && Math.abs(N[q] - N[p]) + Math.abs(N[q + 1] - N[p + 1]) + Math.abs(N[q + 2] - N[p + 2]) < .03 && Math.abs(C[q] - C[p]) + Math.abs(C[q + 1] - C[p + 1]) + Math.abs(C[q + 2] - C[p + 2]) < .01) { I[i] = j; break; } h = h + 1 & c - 1;
+    }
   }
+  const g = new THREE.BufferGeometry(), A = (S, w) => { const a = new Float32Array(m * w); for (let i = 0; i < m; i++) for (let k = 0; k < w; k++) a[i * w + k] = S[K[i] * w + k]; return new THREE.BufferAttribute(a, w); };
+  g.setAttribute('position', A(P, 3)); g.setAttribute('normal', A(N, 3)); g.setAttribute('color', A(C, 3)); g.setAttribute('aEm', A(E, 1)); if (uv) g.setAttribute('uv', A(U, 2)); g.setAttribute('aT', A(Q, 3)); g.setIndex(new THREE.BufferAttribute(m < 65536 ? new Uint16Array(I) : I, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
+}
+// Netz vergröbern: Ecken je Würfel der Kante h zusammenlegen, zusammengefallene Dreiecke weglassen. Dünne Teile bleiben dabei verbunden
+function grober(g, h) {
+  const { position: p, normal: n, color: c, aEm: e, aT: t } = g.attributes, I = g.index.array, ort = new Map(), eck = new Map(), O = [], W = [], Z = new Int32Array(p.count);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = Math.floor(x / h) + ',' + Math.floor(y / h) + ',' + Math.floor(z / h); let o = ort.get(k); if (!o) { ort.set(k, o = [0, 0, 0, 0]); O.push(o); } o[0] += x; o[1] += y; o[2] += z; o[3]++;
+    const q = k + ',' + t.getZ(i) + ',' + e.getX(i); let j = eck.get(q); if (j === undefined) { eck.set(q, j = W.length); W.push({ o, n: [0, 0, 0], n0: [n.getX(i), n.getY(i), n.getZ(i)], c: [0, 0, 0], m: 0, e: e.getX(i), t: [t.getX(i), t.getY(i), t.getZ(i)] }); } const w = W[j]; w.n[0] += n.getX(i); w.n[1] += n.getY(i); w.n[2] += n.getZ(i); w.c[0] += c.getX(i); w.c[1] += c.getY(i); w.c[2] += c.getZ(i); w.m++; Z[i] = j;
+  }
+  const J = [], da = new Set(); for (let i = 0; i < I.length; i += 3) { let a = Z[I[i]], b = Z[I[i + 1]], d = Z[I[i + 2]]; const A = W[a].o, B = W[b].o, D = W[d].o; if (A === B || B === D || A === D) continue; if (b < a && b < d) [a, b, d] = [b, d, a]; else if (d < a && d < b) [a, b, d] = [d, a, b]; const k = a + ',' + b + ',' + d; if (da.has(k)) continue; da.add(k); J.push(a, b, d); }
+  const f = new THREE.BufferGeometry(), A = (w, F) => { const a = new Float32Array(W.length * w); W.forEach((v, i) => a.set(F(v), i * w)); return new THREE.BufferAttribute(a, w); };
+  f.setAttribute('position', A(3, v => [v.o[0] / v.o[3], v.o[1] / v.o[3], v.o[2] / v.o[3]])); f.setAttribute('normal', A(3, v => { const l = Math.hypot(...v.n); return l > v.m * .15 ? v.n.map(q => q / l) : v.n0; })); f.setAttribute('color', A(3, v => v.c.map(q => q / v.m))); f.setAttribute('aEm', A(1, v => [v.e])); f.setAttribute('aT', A(3, v => v.t)); f.setIndex(new THREE.BufferAttribute(new Uint16Array(J), 1)); f.computeBoundingSphere(); f.computeBoundingBox(); return f;
 }
 const _tri = new Float64Array(9);
 function flat(g) { const f = g.index ? g.toNonIndexed() : g; f.computeVertexNormals(); return f; }

@@ -181,6 +181,7 @@ function blockRand(b) { // Umriss im Uhrzeigersinn, dazu die Strecken am Bordste
 function buildBordstein() {
   const M = [], up = V(0, 1, 0); for (const b of BLOCKS) for (const [p, q] of blockRand(b).lines) { const L = Math.hypot(q.x - p.x, q.z - p.z), n = Math.max(1, Math.round(L / 1.02)), l = L / n, a = Math.atan2(-(q.z - p.z), q.x - p.x); for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = lerp(p.x, q.x, t), z = lerp(p.z, q.z, t); M.push(new Matrix4().compose(V(x - Math.sin(a) * -.075, -.05 + (hash2(i, x | 0) - .5) * .006, z - Math.cos(a) * -.075), new Quaternion().setFromAxisAngle(up, a + (hash2(i + 9, z | 0) - .5) * .006), V((l - .008), 1, 1))); } }
   const g = new MB(0).st('beton', 0, { k: .5 }).add(kantenBox(1, .13, .15, .018), [.42, .415, .40], new Matrix4()).geo(), m = new THREE.InstancedMesh(g, matLiegt, M.length); M.forEach((x, i) => { m.setMatrixAt(i, x); const v = .82 + .3 * hash2(i, 5); m.setColorAt(i, new Color(v, v, v * .98)); }); m.frustumCulled = false; scene.add(m);
+  Stapel.L.push({ mesh: m, geo: g, mat: matLiegt, n: M.length, cap: M.length, weit: 9, flach: true, einfach: () => new MB(0).st('beton', 0, { k: .5 }).box(1, .13, .15, 0, 0, 0, [.42, .415, .40]).geo() });
 }
 // ---- Bergkette: Kämme und Rinnen aus gefaltetem Rauschen, weich beleuchtet ----
 const bergH = (x, z) => {
@@ -197,13 +198,14 @@ function buildBerge(mk) {
 const Gras = {
   ringe: [], uD: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
   build() {
-    for (const m of this.ringe) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); const i = lichtMats.indexOf(m.material); if (i >= 0) lichtMats.splice(i, 1); } this.ringe = []; const k = G.q.halme * 1000; if (!k) return;
+    for (const m of this.ringe) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); const i = lichtMats.indexOf(m.material); if (i >= 0) lichtMats.splice(i, 1); } this.ringe = [];
     const ring = (n, cell, blades, seg, w, lo, hi) => {
       const P = [], I = []; for (let b = 0; b < blades; b++) { const o = P.length / 3; for (let s = 0; s < seg; s++) { P.push(-1, s / seg, b, 1, s / seg, b); } P.push(0, 1, b); for (let s = 0; s < seg - 1; s++) { const a = o + s * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } const a = o + (seg - 1) * 2; I.push(a, a + 1, a + 2); }
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.instanceCount = n * n;
       const m = new THREE.Mesh(g, mitLicht(new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: Object.assign({ uG: { value: new THREE.Vector4(n, cell, lo, hi) }, uB: { value: new THREE.Vector2(w, blades) }, uM: { value: new THREE.Vector2() }, uD: this.uD }, WU), vertexShader: GRAS_V, fragmentShader: GRAS_F }))); m.frustumCulled = false; m.renderOrder = 1; scene.add(m); this.ringe.push(m);
     };
-    const n1 = Math.round(Math.sqrt(k * .52)), n2 = Math.round(Math.sqrt(k * .48)); ring(n1, .118, 5, 3, .0042, 0, n1 * .118 * .5); ring(n2, .34, 5, 2, .0105, n1 * .118 * .36, n2 * .34 * .5);
+    // nah viele feine Halme, weiter weg wenige breite: feinere wären dort schmaler als ein Bildpunkt
+    let lo = 0; [[.118, 3, .0042], [.19, 2, .0088], [.40, 2, .0155]].forEach(([cell, seg, w], i) => { const r = G.q.gras[i], n = Math.round(r * 2 / cell); if (!n) return; ring(n, cell, 5, seg, w, lo, n * cell * .5); lo = n * cell * .36; });
   },
   tick() { // Gitter vor die Kamera schieben; Druckwellen drücken das Gras weg
     const e = camera.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; for (const m of this.ringe) { const g = m.material.uniforms.uG.value, v = g.x * g.y * .36; m.material.uniforms.uM.value.set(e[12] - e[8] / l * v, e[14] - e[10] / l * v); m.visible = e[13] < 40; }
