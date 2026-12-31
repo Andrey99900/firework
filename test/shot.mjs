@@ -22,7 +22,13 @@ export async function open(file,{w=1280,h=720,query='',mobile=false,args=[]}={})
 export async function ready(p,errs,expr='()=>window.__ready',ms=60000){const t=Date.now();for(;;){if(errs.some(e=>e.startsWith('pageerror')))return false;if(await p.evaluate(`(${expr})()`).catch(()=>false))return true;if(Date.now()-t>ms){console.log('Zeitüberschreitung');return false;}await new Promise(r=>setTimeout(r,250));}}
 
 // lädt das Spiel im Einzelschrittbetrieb und liefert Kurzbefehle
+// Mit DAUER=<port> laufen die Prüfungen in einem schon offenen Spiel (dauer.mjs) statt in einem neuen
+async function fern(port){
+  const ruf=(k,t='')=>fetch(`http://127.0.0.1:${port}/${k}`,{method:'POST',body:t}).then(r=>r.text()),errs=[],ev=async c=>{const t=await ruf('js',c);let o;try{o=JSON.parse(t)}catch(e){console.log('FEHLER bei',c.slice(0,120),'\n',t.slice(0,900));return undefined}if(o.e)errs.push(o.e);return o.r};
+  return {errs,ev,run:(n,dt=1/60)=>ruf('run',n+' '+dt),shot:async n=>{const t=await ruf('shot',n);if(/FEHLER/.test(t))errs.push(t)},end:async()=>console.log(errs.length?'FEHLER:\n'+errs.slice(0,8).join('\n---\n'):'keine Fehler')};
+}
 export async function game({w=1280,h=720,mobile=false,store=null,play=true,ms=50000}={}){
+  if(process.env.DAUER)return fern(process.env.DAUER);
   const o=await open('test/game.html',{w,h,mobile}),{p,errs}=o;await p.evaluate(()=>{window.__manual=true});const ok=await ready(p,errs,'()=>window.__ready||window.__boot.dead',ms);
   if(!ok){console.log('START FEHLGESCHLAGEN',errs.join('\n'));await o.close();process.exit(1);}
   const ev=async c=>{try{return await p.evaluate(c=>{const r=window.__ev(c);return r===undefined?null:r},c)}catch(e){console.log('FEHLER bei',c.slice(0,120),'\n',e.message.slice(0,900));return undefined}};

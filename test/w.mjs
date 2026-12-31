@@ -9,18 +9,18 @@ if(k==='teile'){ // alle Körperteile nebeneinander, im Flug eingefroren
 }
 if(k==='npc'){ // Verletzte nebeneinander
   await ev("setTime('daemmer');1");await run(10);
-  await ev("{const L=Npcs.slice(0,7);L.forEach((n,i)=>{n.x=-2.7+i*.9;n.z=-22.4;n.home=[n.x,n.z];n.yaw=0;n.state='watch';n.t=-50;n.spark=false;n.g.q=0});window.L_=L;Npcs.slice(7).forEach(n=>{n.x=60;n.z=60;n.home=[60,60];n.t=-90});}1");
+  await ev("{const L=Npcs.slice(0,7);L.forEach((n,i)=>{n.x=-2.7+i*.9;n.z=-22.4;n.home=[n.x,n.z];n.yaw=0;n.state='watch';n.t=-50;n.spark=false;n.g.q=0});window.WL_=L;Npcs.slice(7).forEach(n=>{n.x=60;n.z=60;n.home=[60,60];n.t=-90});}1");
   await at(0,0,-19.4,0,-.06,66);await run(30);await shot('w-npc0');
-  await ev("{const L=L_;L[0].ab(0,2,L[0].x-1,1,L[0].z,1);L[1].ab(1,1,L[1].x+1,1,L[1].z,1);L[2].ab(0,0,L[2].x-1,1,L[2].z,1);L[3].splitter(3,L[3].x,1,L[3].z+1);L[3].g.char=.5;L[3].flecken();L[4].ab(1,2,L[4].x+1,1,L[4].z,1);L[4].ab(0,1,L[4].x+1,1,L[4].z,1);L[5].ab(4,0,L[5].x,1.6,L[5].z+1,1);L[6].anzuenden(9);L.forEach(n=>{if(!n.g.tot&&n!==L[6]){n.state='watch';n.t=-50}});}1");
+  await ev("{const L=WL_;L[0].ab(0,2,L[0].x-1,1,L[0].z,1);L[1].ab(1,1,L[1].x+1,1,L[1].z,1);L[2].ab(0,0,L[2].x-1,1,L[2].z,1);L[3].splitter(3,L[3].x,1,L[3].z+1);L[3].g.char=.5;L[4].ab(1,2,L[4].x+1,1,L[4].z,1);L[4].ab(0,1,L[4].x+1,1,L[4].z,1);L[5].ab(4,0,L[5].x,1.6,L[5].z+1,1);L[6].anzuenden(9);L.forEach(n=>{if(!n.g.tot&&n!==L[6]){n.state='watch';n.t=-50}});}1");
   await run(12);await shot('w-npc1');await run(45);await shot('w-npc2');await run(120);await shot('w-npc3');
 }
 if(k==='lieg'){
   await ev("setTime('daemmer');1");await run(10);
-  await ev("{const L=Npcs.slice(0,5);L.forEach((n,i)=>{n.x=-2.6+i*1.3;n.z=-22.2-(i%2)*.8;n.home=[n.x,n.z];n.yaw=Math.PI*(i%2);n.state='watch';n.t=-50;n.spark=false});window.L_=L;Npcs.slice(5).forEach(n=>{n.x=60;n.z=60;n.home=[60,60];n.t=-90});L[0].ab(2,1,L[0].x-1,.2,L[0].z,1);L[1].ab(3,0,L[1].x+1,.3,L[1].z,1);L[2].ab(2,1,L[2].x-1,.2,L[2].z,1);L[2].ab(3,1,L[2].x,.2,L[2].z+1,1);L[3].stirb('Test');L[4].ab(1,0,L[4].x+1,1,L[4].z,1);L[4].fly(0,1,3)}1");
-  await at(0,.9,-18.9,0,-.36,66);await run(60);await shot('w-lieg1');await run(150);await shot('w-lieg2');await run(260);await shot('w-lieg3');console.log(JSON.stringify(await ev("L_.map(n=>[n.name,n.state,+n.g.blut.toFixed(2),n.g.tot])")));
+  await ev("{const L=Npcs.slice(0,5);L.forEach((n,i)=>{n.x=-2.6+i*1.3;n.z=-22.2-(i%2)*.8;n.home=[n.x,n.z];n.yaw=Math.PI*(i%2);n.state='watch';n.t=-50;n.spark=false});window.WL_=L;Npcs.slice(5).forEach(n=>{n.x=60;n.z=60;n.home=[60,60];n.t=-90});L[0].ab(2,1,L[0].x-1,.2,L[0].z,1);L[1].ab(3,0,L[1].x+1,.3,L[1].z,1);L[2].ab(2,1,L[2].x-1,.2,L[2].z,1);L[2].ab(3,1,L[2].x,.2,L[2].z+1,1);L[3].stirb('Test');L[4].ab(1,0,L[4].x+1,1,L[4].z,1);L[4].fly(0,1,3)}1");
+  await at(0,.9,-18.9,0,-.36,66);await run(60);await shot('w-lieg1');await run(150);await shot('w-lieg2');await run(260);await shot('w-lieg3');console.log(JSON.stringify(await ev("WL_.map(n=>[n.name,n.state,+n.g.blut.toFixed(2),n.g.tot])")));
 }
 if(k==='tnt'){
-  await ev("setTime('daemmer');1");await run(10);await ev("{const L=Npcs.slice(0,10);L.forEach((n,i)=>{const a=i*.63,r=1.2+(i%5)*.75;n.x=Math.sin(a)*r;n.z=-27+Math.cos(a)*r*.8;n.home=[n.x,n.z];n.state='watch';n.t=-50});window.L_=L}1");
-  await at(0,1.1,-19,0,-.16,72);await run(20);await shot('w-tnt0');await ev("boom(0,.4,-27,6,{});1");await run(7);await shot('w-tnt1');await run(16);await shot('w-tnt2');await run(60);await shot('w-tnt3');await run(260);await shot('w-tnt4');console.log(JSON.stringify(await ev("[L_.map(n=>[n.name,n.state,+n.g.blut.toFixed(2),n.g.tot,n.g.s.join('')]),Teile.L.length,stats.wund,stats.tot]")));
+  await ev("setTime('daemmer');1");await run(10);await ev("{const L=Npcs.slice(0,10);L.forEach((n,i)=>{const a=i*.63,r=1.2+(i%5)*.75;n.x=Math.sin(a)*r;n.z=-27+Math.cos(a)*r*.8;n.home=[n.x,n.z];n.state='watch';n.t=-50});window.WL_=L}1");
+  await at(0,1.1,-19,0,-.16,72);await run(20);await shot('w-tnt0');await ev("boom(0,.4,-27,6,{});1");await run(7);await shot('w-tnt1');await run(16);await shot('w-tnt2');await run(60);await shot('w-tnt3');await run(260);await shot('w-tnt4');console.log(JSON.stringify(await ev("[WL_.map(n=>[n.name,n.state,+n.g.blut.toFixed(2),n.g.tot,n.g.s.join('')]),Teile.L.length,stats.wund,stats.tot]")));
 }
 await g.end();

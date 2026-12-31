@@ -1,5 +1,5 @@
 import {game} from './shot.mjs';
-const k=process.argv[2],g=await game({w:1120,h:630}),{ev,run,shot}=g; await ev("clearBuilt();$('#meldungen').replaceChildren();SET.shake=false;setTime('nacht');1");
+const k=process.argv[2],g=await game({w:1120,h:630}),{ev,run,shot}=g; await ev(`clearBuilt();$('#meldungen').replaceChildren();SET.shake=false;setTime('${process.env.ZEIT||'nacht'}');1`);
 const st=()=>ev("({s:ICH.s.join(''),f:ICH.f.join(''),v:ICH.v.join(''),p:ICH.p.join(''),blut:+ICH.blut.toFixed(3),q:+ICH.q.toFixed(4),sp:ICH.sp,tot:ICH.tot&&ICH.tot.grund,ha:!!HA.e,akt:ICH.akt(),dmg:stats.dmg|0,scale:+G.scale.toFixed(2)})").then(r=>console.log(JSON.stringify(r)));
 if(k==='hand'){
   await ev("setItem('schlag');PL.pitch=-.05;1");await run(30);await shot('p-hand0');await ev("secondary();1");await run(14);await st();await shot('p-hand1');await run(60);await shot('p-hand2');await st();

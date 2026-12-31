@@ -42,7 +42,7 @@ const DEPTHCUT = `uniform sampler2D uDepth;uniform float uDepthOn;uniform vec2 u
 const mSpark = new THREE.ShaderMaterial({
   uniforms: U, transparent: true, depthWrite: false, depthTest: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, side: THREE.DoubleSide,
   vertexShader: GLSL_MOVE + `
-  attribute vec4 iP,iV,iC,iD,iM;uniform vec2 uRes;uniform float uProj,uShut,uPx;varying vec3 vC;varying vec4 vS;varying float vH;
+  attribute vec4 iP,iV,iC,iD,iM;uniform vec2 uRes;uniform float uProj,uShut,uPx,uGlut;varying vec3 vC;varying vec4 vS;varying float vH;
   void main(){
     float t=uT-iP.w,L=iV.w,mode=floor(iM.z+.5),sd=iM.w;vC=vec3(0.);vS=vec4(0.);vH=0.;gl_Position=vec4(2.,2.,2.,1.);
     if(t<=0.||t>=L)return;
@@ -64,7 +64,7 @@ const mSpark = new THREE.ShaderMaterial({
     }else if(mode==5.)I=pow(1.-f,1.4)*(.75+.5*h11(floor(uT*40.)+sd*200.));
     else if(mode==6.){I=pow(1.-f,2.)*1.6;hw*=1.+f*.8;}
     else I=(1.-pow(f,6.))*smoothstep(0.,.08,f);
-    vC=c*I*k*pow(2.*hw/(2.*hw+len),.55);vH=I;
+    vC=c*I*k*uGlut*pow(2.*hw/(2.*hw+len),.55);vH=I;
     vec2 pr=vec2(-dir.y,dir.x),co=position.xy;vec2 p=mix(pb,pa,co.x*.5+.5)+dir*co.x*hw+pr*co.y*hw;
     vS=vec4((co.x>0.?len:0.)+co.x*hw,co.y*hw,len,hw);
     gl_Position=vec4(p/(uRes*.5)*ca.w,ca.z,ca.w);
@@ -78,7 +78,7 @@ const mSpark = new THREE.ShaderMaterial({
 const mTrail = new THREE.ShaderMaterial({
   uniforms: U, transparent: true, depthWrite: false, depthTest: true, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
   vertexShader: GLSL_MOVE + `
-  attribute vec4 iP,iV,iC,iD,iM;uniform vec2 uRes;uniform float uProj,uEmb,uPx;uniform sampler2D uDepth;uniform float uDepthOn;varying vec3 vC;
+  attribute vec4 iP,iV,iC,iD,iM;uniform vec2 uRes;uniform float uProj,uEmb,uPx,uGlut;uniform sampler2D uDepth;uniform float uDepthOn;varying vec3 vC;
   void main(){
     float age=uT-iP.w,el=iD.x,sd=iM.w,id=float(gl_VertexID);gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;vC=vec3(0.);
     if(age<=0.||age>iV.w+el)return;
@@ -92,7 +92,7 @@ const mTrail = new THREE.ShaderMaterial({
     vec4 c=projectionMatrix*viewMatrix*vec4(p,1.);if(c.w<.15)return;
     float px=iC.w*uProj/c.w*(.75+.75*h),mn=1.7*uPx,k=1.;if(px<mn){k=px/mn;px=mn;}px=min(px,22.*uPx);
     if(uDepthOn>.5){vec3 q=c.xyz/c.w;vec2 s=q.xy*.5+.5;if(s.x<0.||s.x>1.||s.y<0.||s.y>1.)return;if(q.z*.5+.5>texture2D(uDepth,s).r+2e-6)return;}
-    vC=iC.rgb*I*k;gl_PointSize=px;gl_Position=c;
+    vC=iC.rgb*I*k*uGlut;gl_PointSize=px;gl_Position=c;
   }`,
   fragmentShader: `varying vec3 vC;void main(){vec2 d=gl_PointCoord-.5;float r=dot(d,d)*4.;if(r>1.)discard;r=1.-r;gl_FragColor=vec4(vC*r*r,1.);}`,
 });
@@ -113,7 +113,7 @@ const smokeTex = (() => {
   }
   const t = new THREE.DataTexture(d, S, S); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 })();
-U.uSmokeTex = { value: smokeTex };
+U.uSmokeTex = { value: smokeTex }; U.uSonE = { value: V() }; U.uSonD = { value: V(0, 1, 0) }; U.uGlut = { value: 1 };
 const mSmoke = new THREE.ShaderMaterial({
   uniforms: U, transparent: true, depthWrite: false, depthTest: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide,
   // iP: Ort, Startzeit | iV: Geschwindigkeit, Lebensdauer | iC: Farbe, Deckkraft | iD: Größe Start, Größe Ende, Hitze, Zufall | iM: Widerstand, Auftrieb, Drehung, Art (1 = Pilzkopf, -1 = Flamme am eigenen Körper)
@@ -136,13 +136,13 @@ const mSmoke = new THREE.ShaderMaterial({
     float v4=floor(iD.w*3.999);vU=(co*.5+.5)*.5*.985+.004+vec2(mod(v4,2.),floor(v4*.5))*.5;
     vA=vec4(iC.rgb,iC.a*fade*near);vT=vec4(iD.z*pow(max(0.,1.-f*1.15),1.6),f,c,s);vZ=ich>.5?v.z:-v.z;gl_Position=projectionMatrix*v;
   }`,
-  fragmentShader: `uniform sampler2D uSmokeTex,uDepth;uniform vec2 uRes;uniform float uNear,uFar,uDepthOn;uniform float uSD;varying vec2 vU;varying vec4 vA;varying vec3 vL,vD;varying vec4 vT;varying float vZ;
+  fragmentShader: `uniform sampler2D uSmokeTex,uDepth;uniform vec3 uSonE,uSonD;uniform float uGlut;uniform vec2 uRes;uniform float uNear,uFar,uDepthOn;uniform float uSD;varying vec2 vU;varying vec4 vA;varying vec3 vL,vD;varying vec4 vT;varying float vZ;
   void main(){
     vec4 s=texture2D(uSmokeTex,vU);float d=smoothstep(vT.y*.42*s.g,.55+vT.y*.3,s.r);float a=d*vA.a;if(a<.004)discard;
     vec2 nn=s.ba*2.-1.;nn=vec2(vT.z*nn.x-vT.w*nn.y,vT.w*nn.x+vT.z*nn.y);vec3 n=normalize(vec3(nn,.65));
     float z=uNear*uFar/(uFar-texture2D(uDepth,gl_FragCoord.xy/uRes*uSD).r*(uFar-uNear));a*=clamp((z-abs(vZ))*(vZ<0.?14.:.9)+.15,0.,1.);
-    float w=clamp(dot(n,vD)*.62+.5,0.,1.4);vec3 c=vA.rgb*vL*(.35+w*1.25);
-    float h=vT.x*(.18+s.r*1.15)*(.25+1.5*s.g*s.g*1.4);vec3 e=vec3(1.,.17,.015)*smoothstep(.04,.5,h)*.55+vec3(1.,.40,.06)*smoothstep(.40,1.,h)*1.05+vec3(1.,.78,.42)*smoothstep(.95,1.8,h)*2.4;
+    float w=clamp(dot(n,vD)*.62+.5,0.,1.4);vec3 c=vA.rgb*vL*(.35+w*1.25);vec3 sd=(viewMatrix*vec4(uSonD,0.)).xyz;float so=clamp(dot(n,sd)*.62+.42,0.,1.)*(1.-.30*s.g);c+=vA.rgb*uSonE*so*.72;
+    float h=vT.x*(.18+s.r*1.15)*(.25+1.5*s.g*s.g*1.4);vec3 e=vec3(1.,.17,.015)*smoothstep(.04,.5,h)*.55+vec3(1.,.40,.06)*smoothstep(.40,1.,h)*1.05+vec3(1.,.78,.42)*smoothstep(.95,1.8,h)*2.4;e*=mix(1.,uGlut,.6);
     gl_FragColor=vec4(c*a+e*a,a*(1.-.35*clamp(h,0.,1.)));}`,
 });
 U.uSD = { value: 1 };
@@ -209,7 +209,7 @@ function buildSnow() {
       if(uDepthOn>.5){vec3 z=c.xyz/c.w;vec2 u=z.xy*.5+.5;if(c.w<.2||z.z*.5+.5>texture2D(uDepth,u).r)gl_Position=vec4(2.,2.,2.,1.);}
       vec3 I=uAmb*1.3;for(int i=0;i<${NL};i++){vec3 d=uLP[i].xyz-p;I+=uLC[i]/(dot(d,d)+uLP[i].w)*.16;}vC=I*k*uSnowA*smoothstep(B.x*.5,B.x*.25,length(p.xz-cameraPosition.xz))*step(0.,p.y);}`,
     fragmentShader: `varying vec3 vC;void main(){vec2 d=gl_PointCoord-.5;float r=1.-dot(d,d)*4.;if(r<0.)discard;gl_FragColor=vec4(vC*r,1.);}` }));
-  snowMesh.frustumCulled = false; snowMesh.visible = SET.snow; sparkScene.add(snowMesh);
+  snowMesh.frustumCulled = false; snowMesh.visible = SET.snow && SET.jahr === 'winter'; sparkScene.add(snowMesh);
 }
 function tickPools() {
   U.uT.value = G.t; U.uShut.value = clamp(.026 * Math.min(1, G.scale + .25), .004, .03);

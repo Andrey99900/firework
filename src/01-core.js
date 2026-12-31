@@ -48,19 +48,19 @@ const store = {
 const coarse = matchMedia('(pointer: coarse)').matches;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Grafikstufen. emb = Funken pro Schweif, sparks/trails/smoke = Puffergrößen
+// Grafikstufen. emb = Funken pro Schweif, shadow = Kachelgröße der Schattenkarte, ao = Verdeckung (Teiler), dome = Himmelskarte, halme = Grasbüschel in Tausend
 const QUALITY = {
-  low:    { name: 'Niedrig', res: .7,  dpr: 1,    msaa: 0, emb: 14, lights: 3, shadow: 0,    smokeDiv: 3, reflect: 0,   bloom: 5, snow: 900 },
-  medium: { name: 'Mittel',  res: .85, dpr: 1.25, msaa: 0, emb: 22, lights: 5, shadow: 1024, smokeDiv: 2, reflect: .35, bloom: 6, snow: 2000 },
-  high:   { name: 'Hoch',    res: 1,   dpr: 1.5,  msaa: 4, emb: 32, lights: 7, shadow: 2048, smokeDiv: 2, reflect: .5,  bloom: 6, snow: 3600 },
-  ultra:  { name: 'Ultra',   res: 1,   dpr: 2,    msaa: 4, emb: 48, lights: 10, shadow: 3072, smokeDiv: 2, reflect: .7, bloom: 7, snow: 5000 },
+  low:    { name: 'Niedrig', res: .75, dpr: 1.25, msaa: 0, emb: 14, lights: 3,  shadow: 1024, kask: 2, pcf: 0, ao: 0, smokeDiv: 3, reflect: 0,   bloom: 5, snow: 900,  dome: 1024, wolk: 26, halme: 5,  detail: 0 },
+  medium: { name: 'Mittel',  res: .9,  dpr: 1.25, msaa: 0, emb: 22, lights: 5,  shadow: 1024, kask: 3, pcf: 1, ao: 2, smokeDiv: 2, reflect: .35, bloom: 6, snow: 2000, dome: 1024, wolk: 34, halme: 16, detail: 1 },
+  high:   { name: 'Hoch',    res: 1,   dpr: 1.5,  msaa: 4, emb: 32, lights: 7,  shadow: 2048, kask: 3, pcf: 2, ao: 2, smokeDiv: 2, reflect: .5,  bloom: 6, snow: 3600, dome: 2048, wolk: 44, halme: 38, detail: 2 },
+  ultra:  { name: 'Ultra',   res: 1,   dpr: 2,    msaa: 4, emb: 48, lights: 10, shadow: 2048, kask: 3, pcf: 2, ao: 1, smokeDiv: 2, reflect: .7,  bloom: 7, snow: 5000, dome: 2048, wolk: 60, halme: 70, detail: 2 },
 };
 
 const SET = Object.assign({
   q: coarse ? 'low' : 'high', autoRes: true, vol: .8, music: .85, sens: 1, invY: false, fov: 75,
-  time: 'nacht', snow: true, aurora: false, wind: .35, bubbles: true, shake: !calm, flash: !calm, blut: true,
-}, store.get('settings', {}));
-if (!QUALITY[SET.q]) SET.q = 'high';
+  fassung: 2, time: 'tag', jahr: 'sommer', snow: true, aurora: false, wind: .35, bubbles: true, shake: !calm, flash: !calm, blut: true,
+}, (s => { if (s.fassung !== 2) { delete s.time; delete s.jahr; s.fassung = 2; } return s; })(store.get('settings', {}) || {}));
+if (!QUALITY[SET.q]) SET.q = 'high'; if (SET.jahr !== 'winter') SET.jahr = 'sommer';
 const saveSet = () => store.set('settings', SET);
 
 // Spielzustand
@@ -97,34 +97,72 @@ const fcol = c => Array.isArray(c) ? c : c === 'bunt' ? FC[pick(VIVID)] : FC[c] 
 
 // ------------------------------------------------------------
 //  Netz-Baukasten: sammelt farbige Grundkörper zu einer Geometrie
-//  aEm = Eigenleuchten je Eckpunkt
+//  aEm = Eigenleuchten je Eckpunkt, aT = Lage auf der Oberfläche und Stoff
+//  fest = true: Teile behalten ihre Farbe, auch wenn das Exemplar eingefärbt ist
+//  tri = true: Netz für Materialien, die den Stoff von drei Seiten auflegen (Figuren)
+//  st('holz') wählt den Stoff, zweiter Wert: 0 matt, 1 glänzend, 2 Metall, 3 Autolack
 // ------------------------------------------------------------
 const _m = new Matrix4(), _e = new THREE.Euler(), _qa = new Quaternion(), _va = V(), _vb = V(), _vc = V(), _n3 = new THREE.Matrix3();
 const GEO = {};
 const prim = (k, f) => GEO[k] || (GEO[k] = f());
+// Quader mit gebrochenen Kanten: dieselben 24 Ecken, um b eingerückt, dazu Kanten- und Eckflächen
+const KANTE = (() => {
+  const N = [], S = [], I = [], T = [], id = (a, s, u, v) => ((a * 2 + (s > 0 ? 1 : 0)) * 4 + (u > 0 ? 1 : 0) * 2 + (v > 0 ? 1 : 0));
+  for (let a = 0; a < 3; a++) for (const s of [-1, 1]) for (const u of [-1, 1]) for (const v of [-1, 1]) { const n = [0, 0, 0], q = [0, 0, 0]; n[a] = s; q[a] = s; q[(a + 1) % 3] = u; q[(a + 2) % 3] = v; N.push(...n); S.push(...q); const [x, y, z] = q; T.push(...(a === 0 ? [-s * z, y] : a === 1 ? [x, -s * z] : [s * x, y]).map(v => v * .5 + .5)); }
+  const tri = (a, b, c) => { const p = i => [S[i * 3] * (N[i * 3] ? 1 : .9), S[i * 3 + 1] * (N[i * 3 + 1] ? 1 : .9), S[i * 3 + 2] * (N[i * 3 + 2] ? 1 : .9)], A = p(a), B = p(b), C = p(c), u = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], v = [C[0] - A[0], C[1] - A[1], C[2] - A[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (n[0] * (A[0] + B[0] + C[0]) + n[1] * (A[1] + B[1] + C[1]) + n[2] * (A[2] + B[2] + C[2]) < 0) I.push(a, c, b); else I.push(a, b, c); };
+  const quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
+  for (let a = 0; a < 3; a++) for (const s of [-1, 1]) quad(id(a, s, -1, -1), id(a, s, 1, -1), id(a, s, 1, 1), id(a, s, -1, 1));
+  for (let a = 0; a < 3; a++) for (const s of [-1, 1]) for (const t of [-1, 1]) quad(id(a, s, t, -1), id(a, s, t, 1), id((a + 1) % 3, t, 1, s), id((a + 1) % 3, t, -1, s)); // Kante zwischen Achse a und der nächsten
+  for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) tri(id(0, x, y, z), id(1, y, z, x), id(2, z, x, y));
+  return { N: new Float32Array(N), S, I, T: new Float32Array(T) };
+})();
+function kantenBox(w, h, d, b) {
+  const p = new Float32Array(72), H = [w / 2, h / 2, d / 2], { N, S } = KANTE; for (let i = 0; i < 72; i++) p[i] = S[i] * (H[i % 3] - (N[i] ? 0 : b));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(KANTE.T, 2)); g.setIndex(KANTE.I); return g;
+}
+const AUTOST = {}; for (const c of ['#8a6238', '#6d4a28', '#c9a36a', '#9a6f42', '#8a5c30', '#54402a', '#43321f', '#6d5439', '#5f4830', '#5b4a35', '#4a3018', '#4a2f1a']) AUTOST[c] = 'holz'; for (const c of ['#b48a5a', '#a77b46', '#7a5a34', '#4a2508']) AUTOST[c] = 'karton'; for (const c of ['#8b9098', '#c9ced6', '#b9bec7', '#d6dae0', '#aab0b8', '#777d86', '#555b64', '#c9a227', '#d9a21b']) AUTOST[c] = ['metall', 2]; for (const c of ['#3b3f46', '#2a2d33', '#5e636b', '#4a4f57', '#23262c', '#17191d', '#17181c']) AUTOST[c] = ['metall', 1];
+let mbZ = 1; const mbR = () => { mbZ = Math.imul(mbZ, 1103515245) + 12345 | 0; return (mbZ >>> 8 & 65535) / 65536; };
 class MB {
-  constructor() { this.P = []; this.N = []; this.C = []; this.E = []; this.U = []; this.T = null; } // T: Etikettbereich [u0, v0, u1, v1], sonst weißer Texturpunkt
+  constructor(fase = .007) { this.P = []; this.N = []; this.C = []; this.E = []; this.U = []; this.Q = []; this.T = null; this.fase = fase; this.tri = false; this.st('glatt'); this.auto = true; } // T: Etikettbereich [u0, v0, u1, v1], sonst weißer Texturpunkt
+  st(name, art = 0, o = {}) { const s = STOFFE[name]; this.M = STOFF_NR[name] + art * .25; this.k = 1 / (s.t * (o.k || 1)); this.kr = 1 / (o.k || 1); this.weit = o.weit === undefined ? !!s.weit : o.weit; this.faser = !!s.faser; this.quer = !!o.quer; this.auto = false; return this; }
   add(g, col, m, em = 0, sh = null) {
-    const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, ix = g.index, cnt = ix ? ix.count : p.count, c = Array.isArray(col) ? col : lin(col);
-    _n3.getNormalMatrix(m);
+    if (this.auto) { const a = this.T ? 'karton' : AUTOST[col]; if (a) { this.st(...[].concat(a)); this.add(g, col, m, em, sh); this.st('glatt'); this.auto = true; return this; } } // ohne ausdrückliche Wahl: Stoff nach Farbe
+    const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, ix = g.index, cnt = ix ? ix.count : p.count, c = Array.isArray(col) ? col : lin(col), e = m.elements, k = this.k, M = this.M;
+    _n3.getNormalMatrix(m); const s0 = Math.hypot(e[0], e[1], e[2]) || 1, s1 = Math.hypot(e[4], e[5], e[6]) || 1, s2 = Math.hypot(e[8], e[9], e[10]) || 1;
+    // Muster: durchgehend nach dem Bauplan oder je Teil zufällig versetzt; Fasern laufen längs
+    let o0, o1, o2, x0 = 0, x1 = 0, x2 = 0; if (this.weit) { o0 = (e[12] * e[0] + e[13] * e[1] + e[14] * e[2]) / s0; o1 = (e[12] * e[4] + e[13] * e[5] + e[14] * e[6]) / s1; o2 = (e[12] * e[8] + e[13] * e[9] + e[14] * e[10]) / s2; } else { o0 = mbR() * 7; o1 = mbR() * 7; o2 = mbR() * 7; }
+    if (this.faser) { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; x0 = (b.max.x - b.min.x) * s0; x1 = (b.max.y - b.min.y) * s1; x2 = (b.max.z - b.min.z) * s2; }
+    const L = _tri, P = this.P, N = this.N, C = this.C, E = this.E, U = this.U, Q = this.Q, T = this.T, eigen = g.attributes.aTuv;
     for (let j = 0; j < cnt; j++) {
-      const i = ix ? ix.getX(j) : j;
-      _va.fromBufferAttribute(p, i).applyMatrix4(m); _vb.fromBufferAttribute(n, i).applyMatrix3(_n3).normalize();
+      const i = ix ? ix.getX(j) : j, q = j % 3 * 3; const lx = p.getX(i), ly = p.getY(i), lz = p.getZ(i); L[q] = lx * s0; L[q + 1] = ly * s1; L[q + 2] = lz * s2;
+      _va.set(lx, ly, lz).applyMatrix4(m); _vb.fromBufferAttribute(n, i).applyMatrix3(_n3).normalize();
       const s = sh ? sh(_va.x, _va.y, _va.z, _vb) : 1;
-      this.P.push(_va.x, _va.y, _va.z); this.N.push(_vb.x, _vb.y, _vb.z); this.C.push(c[0] * s, c[1] * s, c[2] * s); this.E.push(em);
-      const t = this.T; if (t && u) this.U.push(lerp(t[0], t[2], u.getX(i)), lerp(t[1], t[3], u.getY(i))); else this.U.push(.992, .992);
+      P.push(_va.x, _va.y, _va.z); N.push(_vb.x, _vb.y, _vb.z); C.push(c[0] * s, c[1] * s, c[2] * s); E.push(em || (this.fest ? -.01 : 0));
+      if (T && u) U.push(lerp(T[0], T[2], u.getX(i)), lerp(T[1], T[3], u.getY(i))); else U.push(.992, .992);
+      if (eigen) { Q.push(eigen.getX(i) * k, eigen.getY(i) * k, M); continue; }
+      if (q === 6) { // Dreieck fertig: Fläche bestimmen und abwickeln
+        const ax = L[3] - L[0], ay = L[4] - L[1], az = L[5] - L[2], bx = L[6] - L[0], by = L[7] - L[1], bz = L[8] - L[2], nx = Math.abs(ay * bz - az * by), ny = Math.abs(az * bx - ax * bz), nz = Math.abs(ax * by - ay * bx);
+        const a = nx > ny && nx > nz ? 0 : ny > nz ? 1 : 2, sw = this.faser && (a === 0 ? x2 < x1 : a === 1 ? x0 < x2 : x0 < x1) !== this.quer;
+        for (let v = 0; v < 9; v += 3) { const u0 = (a === 0 ? L[v + 2] + o2 : L[v] + o0) * k, v0 = (a === 1 ? L[v + 2] + o2 : L[v + 1] + o1) * k; if (sw) Q.push(v0, u0, M); else Q.push(u0, v0, M); }
+      }
     }
+    if (this.tri) for (let i = Q.length - cnt * 3; i < Q.length; i += 3) { Q[i] = this.kr; Q[i + 1] = 0; }
     return this;
   }
   mat(x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1) { return _m.compose(_vc.set(x, y, z), _qa.setFromEuler(_e.set(rx, ry, rz, 'YXZ')), V(sx, sy, sz)).clone(); }
-  box(w, h, d, x, y, z, col, r = [0, 0, 0], em = 0, sh) { return this.add(prim('box', () => new THREE.BoxGeometry(1, 1, 1)), col, this.mat(x, y, z, r[0], r[1], r[2], w, h, d), em, sh); }
+  // Quader; Kanten sind leicht gebrochen, damit sie das Licht fangen (fase 0 = scharf)
+  box(w, h, d, x, y, z, col, r = [0, 0, 0], em = 0, sh, fase) {
+    const b = Math.min(fase === undefined ? this.fase : fase, Math.min(w, h, d) * .22);
+    if (b > .0004 && em <= 0) return this.add(kantenBox(w, h, d, b), col, this.mat(x, y, z, r[0], r[1], r[2]), em, sh);
+    return this.add(prim('box', () => new THREE.BoxGeometry(1, 1, 1)), col, this.mat(x, y, z, r[0], r[1], r[2], w, h, d), em, sh);
+  }
   cyl(rt, rb, h, x, y, z, col, r = [0, 0, 0], em = 0, seg = 10, open = false) {
-    const k = rb > 0 ? rt / rb : 1; const g = prim('cyl' + k.toFixed(3) + seg + open, () => new THREE.CylinderGeometry(k, 1, 1, seg, 1, open));
+    const k = rb > 0 ? rt / rb : 1; seg = seg > 7 ? Math.max(seg, Math.min(28, Math.round(10 + rb * 40))) : seg; const g = prim('cyl' + k.toFixed(3) + seg + open, () => new THREE.CylinderGeometry(k, 1, 1, seg, 1, open));
     return this.add(g, col, this.mat(x, y, z, r[0], r[1], r[2], rb, h, rb), em);
   }
-  cone(rad, h, x, y, z, col, r = [0, 0, 0], em = 0, seg = 8) { return this.add(prim('cone' + seg, () => flat(new THREE.ConeGeometry(1, 1, seg))), col, this.mat(x, y, z, r[0], r[1], r[2], rad, h, rad), em); }
-  sph(rad, x, y, z, col, sc = [1, 1, 1], em = 0, seg = 10) { return this.add(prim('sph' + seg, () => new THREE.SphereGeometry(1, seg, Math.max(4, seg * .7 | 0))), col, this.mat(x, y, z, 0, 0, 0, rad * sc[0], rad * sc[1], rad * sc[2]), em); }
-  tor(rad, tube, x, y, z, col, r = [0, 0, 0], em = 0, arc = TAU) { return this.add(prim('tor' + (tube / rad).toFixed(2) + arc.toFixed(2), () => new THREE.TorusGeometry(1, tube / rad, 6, 18, arc)), col, this.mat(x, y, z, r[0], r[1], r[2], rad, rad, rad), em); }
+  cone(rad, h, x, y, z, col, r = [0, 0, 0], em = 0, seg = 8) { return this.add(seg > 7 ? prim('conr' + seg, () => new THREE.ConeGeometry(1, 1, Math.max(seg, 16))) : prim('cone' + seg, () => flat(new THREE.ConeGeometry(1, 1, seg))), col, this.mat(x, y, z, r[0], r[1], r[2], rad, h, rad), em); }
+  sph(rad, x, y, z, col, sc = [1, 1, 1], em = 0, seg = 10) { seg = seg > 7 ? Math.max(seg, Math.min(26, Math.round(11 + rad * 50))) : seg; return this.add(prim('sph' + seg, () => new THREE.SphereGeometry(1, seg, Math.max(4, seg * .7 | 0))), col, this.mat(x, y, z, 0, 0, 0, rad * sc[0], rad * sc[1], rad * sc[2]), em); }
+  tor(rad, tube, x, y, z, col, r = [0, 0, 0], em = 0, arc = TAU) { return this.add(prim('tor' + (tube / rad).toFixed(2) + arc.toFixed(2), () => new THREE.TorusGeometry(1, tube / rad, 8, 26, arc)), col, this.mat(x, y, z, r[0], r[1], r[2], rad, rad, rad), em); }
   // Dreiecksprisma (Giebel): Breite w (x), Höhe h, Tiefe d (z)
   prism(w, h, d, x, y, z, col, r = [0, 0, 0]) {
     const g = prim('prism', () => { const s = new THREE.Shape(); s.moveTo(-.5, 0); s.lineTo(.5, 0); s.lineTo(0, 1); s.closePath(); const e = new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }); e.translate(0, 0, -.5); return e; });
@@ -132,24 +170,33 @@ class MB {
   }
   beam(ax, ay, az, bx, by, bz, t, col, em = 0, t2 = t) {
     const a = V(ax, ay, az), b = V(bx, by, bz), d = b.clone().sub(a), l = d.length();
-    const q = new Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize());
-    return this.add(prim('box', () => new THREE.BoxGeometry(1, 1, 1)), col, new Matrix4().compose(a.add(b).multiplyScalar(.5), q, V(t, l, t2)), em);
+    const q = new Quaternion().setFromUnitVectors(V(0, 1, 0), d.normalize()), f = Math.min(this.fase, Math.min(t, t2, l) * .22); a.add(b).multiplyScalar(.5);
+    if (f > .0004 && em <= 0) return this.add(kantenBox(t, l, t2, f), col, new Matrix4().compose(a, q, V(1, 1, 1)), em);
+    return this.add(prim('box', () => new THREE.BoxGeometry(1, 1, 1)), col, new Matrix4().compose(a, q, V(t, l, t2)), em);
   }
+  // Viereck mit eigener Lage auf dem Stoff: vier Ecken, vier Paare in Metern; zeigt zur Seite von hin
+  feld(a, b, c, d, q, col, hin) {
+    const k = this.k, C = Array.isArray(col) ? col : lin(col); _va.copy(b).sub(a); _vb.copy(c).sub(a); _vc.crossVectors(_va, _vb).normalize(); let I = [0, 1, 2, 0, 2, 3]; if (hin && _vc.dot(hin) < 0) { _vc.negate(); I = [0, 2, 1, 0, 3, 2]; } const P = [a, b, c, d];
+    for (const i of I) { if (!P[i]) continue; this.P.push(P[i].x, P[i].y, P[i].z); this.N.push(_vc.x, _vc.y, _vc.z); this.C.push(C[0], C[1], C[2]); this.E.push(this.fest ? -.01 : 0); this.U.push(.992, .992); if (this.tri) this.Q.push(this.kr, 0, this.M); else this.Q.push(q[i][0] * k, q[i][1] * k, this.M); }
+    return this;
+  }
+  tri3(a, b, c, q, col, hin) { const n = this.P.length; this.feld(a, b, c, c, [...q, q[2]], col, hin); this.P.length = n + 9; this.N.length = n + 9; this.C.length = n + 9; this.Q.length = n + 9; this.E.length = n / 3 + 3; this.U.length = n / 3 * 2 + 6; return this; }
   merge(o, m) { // anderes MB einfügen
     _n3.getNormalMatrix(m);
     for (let i = 0; i < o.P.length; i += 3) {
       _va.set(o.P[i], o.P[i + 1], o.P[i + 2]).applyMatrix4(m); _vb.set(o.N[i], o.N[i + 1], o.N[i + 2]).applyMatrix3(_n3).normalize();
       this.P.push(_va.x, _va.y, _va.z); this.N.push(_vb.x, _vb.y, _vb.z);
     }
-    for (const v of o.C) this.C.push(v); for (const v of o.E) this.E.push(v); for (const v of o.U) this.U.push(v);
+    for (const v of o.C) this.C.push(v); for (const v of o.E) this.E.push(v); for (const v of o.U) this.U.push(v); for (const v of o.Q) this.Q.push(v);
     return this;
   }
   geo() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3)); g.setAttribute('aEm', new THREE.Float32BufferAttribute(this.E, 1));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.U, 2));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.U, 2)); g.setAttribute('aT', new THREE.Float32BufferAttribute(this.Q, 3));
     g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   }
 }
+const _tri = new Float64Array(9);
 function flat(g) { const f = g.index ? g.toNonIndexed() : g; f.computeVertexNormals(); return f; }

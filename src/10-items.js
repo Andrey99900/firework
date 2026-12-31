@@ -193,7 +193,7 @@ function tickWaves(dt) {
     if (!w.done.has(church) && Math.hypot(church.x - w.x, church.z - w.z) < w.r + 4) { w.done.add(church); church.hit(dm * 1.5, w.x, 0, w.z, 10 * k); for (const v of church.win) if (Math.random() < k * 2) Win.smash(v); }
     for (const b of [...PH.all]) { if (w.done.has(b) || b.dead) continue; const dx = b.x - w.x, dz = b.z - w.z, d = Math.hypot(dx, dz); if (d > w.r) continue; w.done.add(b); if (b.ent && b.ent.blast) b.ent.blast(k, 14 * k, w.x, w.y, w.z); if (b.fixed) continue; const v = Math.min(36, 40 * k * (b.mass > 500 ? .62 : 1)); b.wake(); b.vx += dx / (d || 1) * v; b.vz += dz / (d || 1) * v; b.vy += v * rnd(.35, .75); b.wx += rnd(-7, 7) * k; b.wz += rnd(-7, 7) * k; }
     Trees.blast(w.x, w.z, w.r * .82, k); wavePeople(w, k);
-    const n = SET.q === 'low' ? 2 : 6; for (let i = 0; i < n; i++) { const a = rnd(TAU), px = w.x + Math.cos(a) * w.r, pz = w.z + Math.sin(a) * w.r; emitM(px, Math.max(groundH(px, pz), WATER) + 1, pz, Math.cos(a) * 16, rnd(1, 5), Math.sin(a) * 16, rnd(2, 4), 1.4, rnd(4, 7), .78, .82, .9, .45 * (k + .2), 0, 1); }
+    const n = SET.q === 'low' ? 2 : 6; for (let i = 0; i < n; i++) { const a = rnd(TAU), px = w.x + Math.cos(a) * w.r, pz = w.z + Math.sin(a) * w.r; emitM(px, Math.max(groundH(px, pz), WATER) + 1, pz, Math.cos(a) * 16, rnd(1, 5), Math.sin(a) * 16, rnd(2, 4), 1.4, rnd(4, 7), ...STAUB.hell, .45 * (k + .2), 0, 1); }
     onBoom(w.x, 1, w.z, w.r, 8 * k, true);
   }
 }

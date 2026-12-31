@@ -1,6 +1,6 @@
 # firework
 
-**Krawumm** ist eine Feuerwerk-Sandbox in 3D für den Browser: ein verschneites Dorf an Silvester, 59 Artikel von der Rakete bis zur Megabombe, eigene Physik, Zerstörung, Kettenreaktionen und eine Show zur Musik.
+**Krawumm** ist eine Feuerwerk-Sandbox in 3D für den Browser: ein Dorf am Bergsee, im Sommer oder verschneit, bei Tag, Abendsonne oder Nacht, 59 Artikel von der Rakete bis zur Megabombe, eigene Physik, Zerstörung, Kettenreaktionen und eine Show zur Musik.
 
 Ab 18: Das Spiel zeigt Blut und abgerissene Gliedmaßen. Beides lässt sich in den Einstellungen abschalten.
 

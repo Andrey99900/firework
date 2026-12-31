@@ -7,6 +7,8 @@ node_modules/
 /test/*.html
 /test/*.png
 /test/*.log
+/test/*.pid
+/test/modell_*.js
 
 # Zugangsdaten gehören nie ins Repository
 .env

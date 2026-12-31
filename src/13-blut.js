@@ -39,7 +39,7 @@ const blutTex = new THREE.CanvasTexture(BLUTBOGEN); blutTex.generateMipmaps = tr
 const UB = Object.assign({}, U, { uBlutT: { value: blutTex }, uLampT: WU.uLampT, uLampK: WU.uLampK });
 const GLSL_BLUT = `uniform sampler2D uBlutT;
 vec2 feld(float c,vec2 co){return (vec2(mod(c,4.),3.-floor(c*.25+.001))+co*.488+.5)*.25;}
-vec3 durch(float d,float alt){return exp(-mix(vec3(.62,5.2,4.7),vec3(1.55,5.,4.3),alt)*d);}`; // Licht, das durch die Blutschicht kommt
+vec3 durch(float d,float alt){return exp(-mix(vec3(1.02,6.0,5.4),vec3(1.75,5.2,4.4),alt)*d);}`; // Licht, das durch die Blutschicht kommt
 const MULT = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 const ADDI = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 const GB = '11.5'; // gleiche Schwerkraft wie GRAV
@@ -52,7 +52,7 @@ const mTropfen = new THREE.ShaderMaterial({
     vec3 p=iP.xyz+iV.xyz*t,v=iV.xyz;p.y-=.5*${GB}*t*t;v.y-=${GB}*t;vec4 a=viewMatrix*vec4(p,1.);if(a.z>-.12)return;vec3 w=(viewMatrix*vec4(v,0.)).xyz;float sp=length(w.xy)+1e-4;vec2 d=w.xy/sp;
     float s=max(min(iC.w,-a.z*.0055)*(1.+.25*sin(t*38.+iD.y*60.)),.75*uPx*-a.z/uProj),len=min(sp*.011,min(.10,-a.z*.024));vec2 co=position.xy;vU=co;vS=1.+len/s;a.xy+=d*co.x*(s+len)+vec2(-d.y,d.x)*co.y*s;
     vec3 I=uAmb*3.6+texture2D(uLampT,p.xz/${MAPS}.+.5).rgb*uLampK*exp(-max(p.y-3.6,0.)*.5)*.8;for(int i=0;i<${NL};i++){vec3 l=uLP[i].xyz-p;I+=uLC[i]/(dot(l,l)+uLP[i].w)*.22;}vI=I/(1.+max(I.r,max(I.g,I.b))*.42);vF=-a.z;gl_Position=projectionMatrix*a;}`,
-  fragmentShader: `uniform vec3 uFogC,uGlow;uniform float uFogD;varying vec2 vU;varying vec3 vI;varying float vF,vS;void main(){float br=mix(1.,mix(.22,1.,smoothstep(-1.,.35,vU.x)),smoothstep(1.3,3.,vS)),r=vU.x*vU.x+vU.y*vU.y/(br*br);if(r>1.)discard;float n=sqrt(1.-r);vec3 c=vec3(.40,.007,.011)*vI*(.35+.9*n)+vI*pow(max(0.,1.-length(vU-vec2(-.2,.45))*1.9),3.)*.55;gl_FragColor=vec4(mix(c,uFogC+uGlow,1.-exp(-vF*uFogD)),1.);}`,
+  fragmentShader: `uniform vec3 uFogC,uGlow;uniform float uFogD;varying vec2 vU;varying vec3 vI;varying float vF,vS;void main(){float br=mix(1.,mix(.22,1.,smoothstep(-1.,.35,vU.x)),smoothstep(1.3,3.,vS)),r=vU.x*vU.x+vU.y*vU.y/(br*br);if(r>1.)discard;float n=sqrt(1.-r);vec3 c=vec3(.21,.004,.006)*vI*(.35+.9*n)+vI*pow(max(0.,1.-length(vU-vec2(-.2,.45))*1.9),3.)*.55;gl_FragColor=vec4(mix(c,uFogC+uGlow,1.-exp(-vF*uFogD)),1.);}`,
 });
 const mFleck = new THREE.ShaderMaterial({ uniforms: UB, ...MULT,
   vertexShader: `attribute vec4 iP,iV,iC,iD;uniform float uT,uFogD,uProj,uPx;varying vec2 vU;varying vec3 vA;` + GLSL_BLUT + `
@@ -77,7 +77,7 @@ const mGlanz = new THREE.ShaderMaterial({ uniforms: UB, ...ADDI, vertexShader: V
   void main(){float c=dicke(vU);if(c<.02||vA.w>45.)discard;float e=.0035,hx=dicke(vU+vec2(e,0.))-dicke(vU-vec2(e,0.)),hy=dicke(vU+vec2(0.,e))-dicke(vU-vec2(0.,e));vec3 n=normalize(vN-(vX*hx+vY*hy)*.9),v=normalize(cameraPosition-vP);
     vec3 lp=texture2D(uLampT,vP.xz/${MAPS}.+.5).rgb*uLampK*exp(-max(vP.y-3.6,0.)*.5),I=uAmb*1.6+lp*.7,S=vec3(0.);for(int i=0;i<${NL};i++){vec3 l=uLP[i].xyz-vP;vec3 q=uLC[i]/(dot(l,l)+uLP[i].w);I+=q*.2*max(dot(n,normalize(l)),0.);S+=q*pow(max(dot(n,normalize(normalize(l)+v)),0.),90.)*1.6;}
     vec3 r=reflect(-v,n);float fr=.03+.24*pow(1.-max(dot(n,v),0.),4.);S+=(min(uAmb,vec3(2.))*.55+lp*(.35+2.2*pow(max(r.y,0.),6.)*step(.02,abs(hx)+abs(hy))))*fr;
-    float nass=exp(-vA.z/70.)*smoothstep(45.,20.,vA.w);gl_FragColor=vec4((vec3(.085,.0012,.002)*min(I,vec3(3.))+S/(1.+max(S.r,max(S.g,S.b))*1.6)*vec3(.60,.46,.44)*nass)*min(c*1.4,1.)*min(vA.x,1.),1.);}` });
+    float nass=exp(-vA.z/70.)*smoothstep(45.,20.,vA.w);gl_FragColor=vec4((vec3(.042,.0007,.0011)*min(I,vec3(3.))+S/(1.+max(S.r,max(S.g,S.b))*1.6)*vec3(.60,.46,.44)*nass)*min(c*1.4,1.)*min(vA.x,1.),1.);}` });
 
 class BPool extends Pool { constructor(cap) { super(cap, 16); this.geo.setAttribute('iN', this.geo.attributes.iV); this.geo.setAttribute('iS', this.geo.attributes.iC); this.geo.setAttribute('iA', this.geo.attributes.iD); this.geo.setAttribute('position', new THREE.Float32BufferAttribute(QUAD, 3)); this.geo.setIndex([0, 1, 2, 0, 2, 3]); } }
 const Blut = {
@@ -94,7 +94,7 @@ const Blut = {
   },
   // Schwall in eine Richtung: n Tropfen, Tempo v, Öffnung w (0 = Strahl, 1 = alles)
   spritz(x, y, z, dx, dy, dz, n, v, w = .4, s = .016, th = 1) { if (SET.q === 'low') n = Math.ceil(n * .45); const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l; for (let i = 0; i < n; i++) { const q = v * rnd(.25, 1.1), e = Math.random(); this.drop(x, y, z, (dx + rnd(-w, w)) * q, (dy + rnd(-w, w)) * q, (dz + rnd(-w, w)) * q, s * (.35 + e * e * 1.3), th); } },
-  nebel(x, y, z, k = 1, vx = 0, vy = 0, vz = 0) { for (let i = 0, n = 3 + k * 6; i < n; i++) emitM(x + rnd(-.15, .15) * k, y + rnd(-.15, .15) * k, z + rnd(-.15, .15) * k, vx + rnd(-2, 2) * k, vy + rnd(-.6, 2) * k, vz + rnd(-2, 2) * k, rnd(.5, 1.5), .12 * (.6 + k * .4), rnd(.4, .9) * (.5 + k * .5), .55, .012, .018, rnd(.35, .62), 0, 2.4, -.7, .8); },
+  nebel(x, y, z, k = 1, vx = 0, vy = 0, vz = 0) { for (let i = 0, n = 3 + k * 6; i < n; i++) emitM(x + rnd(-.15, .15) * k, y + rnd(-.15, .15) * k, z + rnd(-.15, .15) * k, vx + rnd(-2, 2) * k, vy + rnd(-.6, 2) * k, vz + rnd(-2, 2) * k, rnd(.5, 1.5), .12 * (.6 + k * .4), rnd(.4, .9) * (.5 + k * .5), .30, .007, .009, rnd(.28, .5), 0, 2.4, -.7, .8); },
   decal(cell, x, y, z, nx, ny, nz, rot, sx, sy = sx, th = 1, grow = .12, life = 420, mode = 0, ref = null) {
     const P = POOLS.D, n = P.slot(G.t + life), i = n * 16, d = P.d; d[i] = x; d[i + 1] = y; d[i + 2] = z; d[i + 3] = G.t; d[i + 4] = nx; d[i + 5] = ny; d[i + 6] = nz; d[i + 7] = rot; d[i + 8] = sx; d[i + 9] = sy; d[i + 10] = cell; d[i + 11] = Math.random(); d[i + 12] = th; d[i + 13] = grow; d[i + 14] = life; d[i + 15] = mode; this.refs[n] = ref ? { b: ref, x: ref.x, y: ref.y, z: ref.z, r: ref.qw } : null; return n;
   },
