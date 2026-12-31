@@ -38,3 +38,7 @@ node test/t.mjs werk
 - `m.mjs 0 135`: rendert die Musik und misst den Pegel
 
 Die übrigen Skripte machen vor allem Bilder, um das Aussehen zu beurteilen.
+
+## Lizenz
+
+MIT, siehe [LICENSE](LICENSE).

@@ -2,6 +2,7 @@
   "name": "firework",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Krawumm, eine Feuerwerk-Sandbox in 3D für den Browser",
   "scripts": {
     "build": "node build.mjs",
