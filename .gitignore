@@ -1,0 +1,15 @@
+# Pakete
+node_modules/
+
+# erzeugt von build.mjs und den Prüfskripten
+/index.html
+/test/all.mjs
+/test/*.html
+/test/*.png
+/test/*.log
+
+# Zugangsdaten gehören nie ins Repository
+.env
+.env.*
+*.pem
+*.key

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Krawumm Feuerwerk-Sandbox</title>
+<meta name="claude:search" content="Krawumm ist ein 3D-Sandbox-Spiel aus der Ich-Perspektive im verschneiten Silvesterdorf Unterknallbach. Man stellt Raketen, Batterien, Kugelbomben, Böller und TNT auf, verkabelt sie mit Lunten und zündet alles an; Häuser, Autos und Kirchturm lassen sich zerstören. Bewohner und man selbst können schwer verletzt werden, mit Blut und abgerissenen Gliedmaßen (abschaltbar). Dazu Raketen-Labor, Zeitlupe, musiksynchrone Großshow und Speicherstände. Feuerwerkssimulator im Stil von Firework Mania, ab 18.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=Barlow:wght@400;500;600&family=Bungee&display=swap">
+<style>
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color-scheme:dark;background:#170709;color:#fff8ec;font:16px/1.45 Barlow,"Segoe UI",Arial,sans-serif;overflow:hidden;--rot:#d3131f;--tief:#8f0d15;--gelb:#ffce1f;--papier:#fff8ec;--tinte:#1f0a08;--glas:rgba(38,9,10,.80);touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+h1,h2,h3,p{margin:0}
+h1,h2,.b{font-family:Bungee,"Arial Black",Impact,sans-serif;font-weight:400;line-height:1.05}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+[hidden]{display:none!important}
+button,input,textarea,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:6px;padding:0 16px;background:var(--papier);color:var(--tinte);font-weight:600;cursor:pointer;touch-action:manipulation}
+button:hover{background:#fff}
+button:active{transform:translateY(1px)}
+:focus-visible{outline:3px solid var(--gelb);outline-offset:2px}
+button.haupt{background:var(--gelb);color:var(--tinte)}
+button.haupt:hover{background:#ffdf66}
+button.still{background:rgba(255,248,236,.14);color:var(--papier)}
+button.still:hover{background:rgba(255,248,236,.24)}
+input[type=text],textarea{min-height:44px;width:100%;border:2px solid rgba(255,248,236,.35);border-radius:6px;background:rgba(0,0,0,.28);padding:8px 12px;font-size:16px;user-select:text;-webkit-user-select:text}
+input[type=range]{width:100%;height:44px;accent-color:var(--gelb);margin:0;touch-action:pan-y}
+kbd{display:inline-block;min-width:24px;padding:1px 7px;border-radius:4px;background:var(--papier);color:var(--tinte);font:700 14px/20px "Barlow Condensed","Arial Narrow",Arial,sans-serif;text-align:center}
+
+/* Titelkarte: Pappreiter einer Raketentüte */
+.schirm{position:fixed;inset:0;display:flex;z-index:20;padding:16px;overflow:auto;touch-action:pan-y}
+#titel{align-items:stretch;justify-content:flex-start;padding:0 0 0 clamp(16px,5vw,72px);background:linear-gradient(90deg,rgba(20,3,4,.62),rgba(20,3,4,0) 62%);pointer-events:none}
+.karte{pointer-events:auto;position:relative;width:min(452px,100%);background:var(--rot);color:var(--papier);display:flex;flex-direction:column;padding:92px 32px 24px;margin-bottom:28px;border-radius:0 0 14px 14px;box-shadow:0 18px 50px rgba(0,0,0,.5);background-image:repeating-conic-gradient(from 4deg at 50% 236px,rgba(255,206,31,.17) 0 9deg,transparent 9deg 22.5deg)}
+.karte::before{content:"";position:absolute;left:50%;top:26px;width:92px;height:24px;margin-left:-46px;border-radius:14px;background:#17070a;box-shadow:inset 0 3px 5px rgba(0,0,0,.6)}
+.karte::after{content:"";position:absolute;inset:auto 0 -13px;height:26px;background:linear-gradient(90deg,#8f0d15,#b3121d);border-radius:0 0 14px 14px;z-index:-1}
+.karte h1{font-size:clamp(46px,6vw,66px);text-align:center;color:var(--gelb);-webkit-text-stroke:10px var(--tinte);paint-order:stroke fill;letter-spacing:-.01em;transform:rotate(-3deg);margin:2px -14px 10px}
+.karte .unter{text-align:center;text-wrap:balance;font:700 23px/1.15 "Barlow Condensed","Arial Narrow",Arial,sans-serif;margin-bottom:22px}
+.karte nav{display:grid;gap:10px}
+.karte nav button{font:700 21px/1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;min-height:50px;text-align:left;padding:0 18px}
+.karte nav button.haupt{min-height:64px;font:400 25px/1 Bungee,"Arial Black",sans-serif;text-align:center}
+.klein{font-size:14px;line-height:1.4}
+.warn{margin-top:auto;padding-top:18px;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+.warn b{font:400 27px/1 Bungee,"Arial Black",sans-serif;background:var(--gelb);color:var(--tinte);width:46px;height:46px;border-radius:50%;display:grid;place-items:center}
+#lunte{height:52px;position:relative;margin:4px 0 8px}
+#lunte i{position:absolute;left:0;right:0;top:24px;height:5px;border-radius:3px;background:repeating-linear-gradient(115deg,#1d8a4a 0 7px,#12602f 7px 12px);clip-path:inset(0 0 0 var(--p,0%))}
+#lunte s{position:absolute;top:26px;left:var(--p,0%);width:0;height:0}
+#lunte s::before,#lunte s::after{content:"";position:absolute;left:-11px;top:-11px;width:22px;height:22px;background:var(--gelb);clip-path:polygon(50% 0,60% 38%,100% 50%,60% 62%,50% 100%,40% 62%,0 50%,40% 38%);animation:funk .22s steps(2) infinite}
+#lunte s::after{background:#fff;transform:scale(.55)}
+@keyframes funk{50%{transform:rotate(45deg) scale(1.25)}}
+#ladetext{min-height:22px;text-align:center}
+
+/* Anzeige im Spiel */
+#hud{position:fixed;inset:0;z-index:5;pointer-events:none}
+#hud button{pointer-events:auto}
+#kreuz{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px;border-radius:50%;border:2px solid rgba(255,248,236,0);transition:border-color .12s,transform .12s}
+#kreuz::after{content:"";position:absolute;inset:9px;border-radius:50%;background:#fff8ec;box-shadow:0 0 0 1.5px rgba(0,0,0,.5)}
+#kreuz.ziel{border-color:var(--gelb);transform:scale(1.25)}
+#hinweis{position:absolute;left:50%;top:calc(50% + 34px);transform:translateX(-50%);max-width:88vw;padding:5px 12px;border-radius:6px;background:var(--glas);font-weight:600;white-space:nowrap;text-align:center}
+#hinweis:empty{display:none}
+#schaden{position:absolute;left:16px;top:14px;background:var(--papier);color:var(--tinte);padding:7px 16px 7px 28px;border-radius:4px;clip-path:polygon(13px 0,100% 0,100% 100%,13px 100%,0 50%);font:700 24px/1.1 "Barlow Condensed","Arial Narrow",Arial,sans-serif;font-variant-numeric:tabular-nums}
+#schaden small{display:block;font:500 14px/1.1 Barlow,Arial,sans-serif}
+#schaden::before{content:"";position:absolute;left:12px;top:50%;width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:#1f0a08}
+#lage{position:absolute;right:16px;top:14px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#lage span{background:var(--glas);padding:4px 11px;border-radius:5px;font-weight:600;font-size:15px}
+#lage span.an{background:var(--gelb);color:var(--tinte)}
+#kettenzahl{position:absolute;right:5vw;top:32%;text-align:right;color:var(--gelb);-webkit-text-stroke:7px var(--tinte);paint-order:stroke fill;font-size:clamp(34px,6vw,62px);transition:opacity .4s,transform .1s;opacity:0}
+#kettenzahl small{display:block;font:700 22px/1 "Barlow Condensed",Arial,sans-serif;color:var(--papier);-webkit-text-stroke-width:5px}
+#meldungen{position:absolute;left:50%;top:70px;transform:translateX(-50%);display:grid;gap:8px;justify-items:center;width:min(560px,92vw)}
+.meldung{background:var(--glas);padding:9px 18px;border-radius:7px;font-weight:600;text-align:center;animation:rein .22s ease-out}
+.meldung.stern{background:var(--gelb);color:var(--tinte);display:grid;grid-template-columns:auto 1fr;gap:2px 12px;text-align:left;align-items:center;padding:10px 20px 10px 14px}
+.meldung.stern svg{grid-row:span 2;width:38px;height:38px;fill:var(--rot)}
+.meldung.stern b{font:400 19px/1.1 Bungee,"Arial Black",sans-serif}
+@keyframes rein{from{opacity:0;transform:translateY(-14px)}}
+#euro{position:absolute;inset:0;overflow:hidden}
+#euro span{position:absolute;left:0;top:0;font:700 21px/1 "Barlow Condensed",Arial,sans-serif;color:var(--gelb);-webkit-text-stroke:4px var(--tinte);paint-order:stroke fill;white-space:nowrap;opacity:0}
+#unten{position:absolute;left:0;right:0;bottom:14px;display:grid;justify-items:center;gap:8px;padding:0 12px}
+#artikel{text-align:center;text-shadow:0 1px 5px #000,0 0 2px #000}
+#artikel b{font:400 21px/1.1 Bungee,"Arial Black",sans-serif;display:block}
+#leisten{display:flex;gap:12px;align-items:flex-end;max-width:100%}
+#werkzeug,#faecher{display:flex;gap:5px;padding:6px;border-radius:10px;background:var(--glas);overflow-x:auto;scrollbar-width:none}
+#hud #leisten button{position:relative;flex:none;padding:0;background:rgba(255,248,236,.10);color:var(--papier);border-radius:6px}
+#hud #leisten button:hover{background:rgba(255,248,236,.24)}
+#werkzeug button{width:46px;height:58px;min-height:0;display:grid;place-items:center;align-content:center;gap:1px;font:600 13px/1 "Barlow Condensed",Arial,sans-serif}
+#werkzeug svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#faecher button{width:58px;height:58px;min-height:0}
+#faecher canvas{width:100%;height:100%;display:block}
+#faecher i{position:absolute;left:5px;top:3px;font:700 14px/1 "Barlow Condensed",Arial,sans-serif;font-style:normal}
+#hud #leisten button.an{background:var(--papier);color:var(--tinte);box-shadow:0 0 0 3px var(--gelb)}
+#hilfe{position:absolute;right:16px;bottom:16px;display:grid;gap:5px;justify-items:end;font-size:15px;text-shadow:0 1px 4px #000}
+#rand{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:0;background:radial-gradient(ellipse at center,rgba(211,19,31,0) 48%,rgba(211,19,31,.75))}
+#blut{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+#koerper{position:absolute;left:16px;top:94px;display:flex;gap:10px;align-items:center;background:var(--glas);border-radius:8px;padding:8px 14px 8px 10px}
+#koerper svg{height:84px;width:auto;display:block}
+#koerper path{fill:#fff8ec;stroke:none}
+#koerper path.offen{fill:#ff2a34;animation:puls .62s ease-in infinite}
+#koerper path.verb{fill:#ffce1f}
+#koerper path.ersatz{fill:#c08a4e}
+#koerper path.weg{fill:none;stroke:rgba(255,248,236,.45);stroke-width:1.2;stroke-dasharray:2.4 2.4}
+#koerper b{display:block;font:700 22px/1.1 "Barlow Condensed",Arial,sans-serif;font-variant-numeric:tabular-nums}
+#koerper span{font-size:14px;line-height:1.2}
+#koerper.eng b{color:#ff6a62}
+@keyframes puls{50%{fill:#6d060c}}
+#totenschein{position:fixed;right:max(24px,5vw);bottom:9vh;transform:rotate(-.7deg);z-index:12;width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;background:#f4efe2;color:#1f0a08;border-radius:3px;padding:20px 24px 18px;box-shadow:0 18px 60px rgba(0,0,0,.65);animation:schein .4s ease-out}
+@keyframes schein{from{opacity:0;transform:translateY(40px) rotate(2deg)}}
+#totenschein h2{font-size:28px;border-bottom:3px solid #1f0a08;padding-bottom:8px;margin-bottom:10px}
+#totenschein dl{display:grid;grid-template-columns:auto 1fr;gap:5px 18px;margin:0 0 16px;font-size:16px}
+#totenschein dt{color:#6b4a40}#totenschein dd{margin:0;font-weight:600}
+#totenschein button{width:100%;min-height:52px;background:var(--rot);color:#fff8ec;font:700 20px/1.1 "Barlow Condensed",Arial,sans-serif}
+#totenschein button:hover{background:#b30f1a}
+body.tot #unten,body.tot #hilfe,body.tot #kreuz,body.tot #hinweis,body.tot #touch,body.tot #oben{display:none}
+#opfer{font:600 14px/1.2 Barlow,Arial,sans-serif;display:block}
+#opfer:empty{display:none}
+#hud #tasten #t-wund{background:#fff8ec;color:#a30d17;white-space:pre-line}
+#balken::before,#balken::after{content:"";position:fixed;left:0;right:0;height:0;background:#000;transition:height .8s;z-index:6}
+#balken::before{top:0}#balken::after{bottom:0}
+.kino #balken::before,.kino #balken::after{height:9vh}
+#showtext{position:fixed;left:0;right:0;top:50%;z-index:7;text-align:center;pointer-events:none;transform:translateY(-50%);font-size:clamp(90px,24vh,230px);color:var(--gelb);-webkit-text-stroke:18px var(--tinte);paint-order:stroke fill}
+#showende{position:fixed;right:16px;bottom:16px;z-index:8;opacity:.75}
+#bubbles{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:3}
+.bubble{position:absolute;left:0;top:0;background:var(--papier);color:var(--tinte);padding:5px 13px;border-radius:14px;font:600 17px/1.2 Barlow,Arial,sans-serif;white-space:nowrap;opacity:0;transform-origin:50% 100%;will-change:transform}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-8px;margin-left:-7px;border:8px solid transparent;border-top-color:var(--papier);border-bottom:0}
+
+/* Bedienung per Finger */
+#touch{position:absolute;inset:0;display:none}
+.finger #touch{display:block}.finger #hilfe{display:none}
+#stick{position:absolute;width:112px;height:112px;margin:-56px;border-radius:50%;border:3px solid rgba(255,248,236,.5);background:rgba(38,9,10,.35);opacity:.5}
+#stick i{position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px;border-radius:50%;background:rgba(255,248,236,.85)}
+#tasten{position:absolute;right:12px;bottom:106px;display:grid;grid-template-columns:repeat(2,64px);gap:10px;justify-items:center;align-items:center}
+#hud #tasten button{width:64px;height:64px;padding:0;border-radius:50%;background:var(--glas);color:var(--papier);font:700 15px/1.05 "Barlow Condensed",Arial,sans-serif}
+#hud #tasten button.gross{background:var(--rot);font-size:17px}
+#oben{position:absolute;right:12px;top:64px;display:none;gap:8px}
+.finger #oben{display:flex}
+#hud #oben button{background:var(--glas);color:var(--papier)}
+
+/* Innenseiten der Kiste */
+.blatt{margin:auto;width:min(1180px,100%);max-height:100%;background:var(--tief);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 70px rgba(0,0,0,.6)}
+.blatt.schmal{width:min(640px,100%)}
+.kopf{background:var(--rot);padding:14px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.kopf h2{font-size:clamp(19px,5.4vw,34px);margin-right:auto;color:var(--papier)}
+.kopf input[type=text]{width:min(260px,100%)}
+.inhalt{overflow:auto;padding:18px 20px 22px;touch-action:pan-y;overscroll-behavior:contain}
+.reiter{display:flex;gap:4px;overflow-x:auto;background:var(--rot);padding:0 20px;scrollbar-width:none;flex:none;touch-action:pan-x}
+.reiter button{flex:none;background:rgba(31,10,8,.25);color:var(--papier);border-radius:8px 8px 0 0;font:700 19px/1 "Barlow Condensed",Arial,sans-serif}
+.reiter button.an{background:var(--tief)}
+#regal{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+#regal button{padding:0 0 10px;height:auto;text-align:left;display:flex;flex-direction:column;overflow:hidden;background:var(--papier);position:relative}
+#regal button.an{box-shadow:0 0 0 4px var(--gelb)}
+#regal .bild{background:#f3dfc0;width:100%;aspect-ratio:1.18;display:grid;place-items:center}
+#regal canvas{width:88%;height:auto}
+#regal b{font:700 19px/1.08 "Barlow Condensed",Arial,sans-serif;padding:8px 11px 2px}
+#regal span{padding:0 11px;font-size:14px;line-height:1.25;font-weight:400}
+#regal em{margin-top:auto;padding:5px 11px 0;font:700 17px/1.1 "Barlow Condensed",Arial,sans-serif;color:var(--rot)}
+#regal .weg{position:absolute;right:4px;top:4px;min-height:36px;padding:0 10px;font-size:14px;flex:none;background:var(--tinte);color:var(--papier);overflow:visible}
+.fuss{background:rgba(31,10,8,.35);padding:10px 20px;flex:none}
+.menue{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.menue button{min-height:56px;font:700 20px/1.1 "Barlow Condensed",Arial,sans-serif;text-align:left}
+.zeile{display:grid;grid-template-columns:minmax(120px,220px) 1fr;gap:4px 18px;align-items:center;padding:7px 0;border-bottom:1px solid rgba(255,248,236,.14)}
+.zeile:last-child{border:0}
+.wahl{display:flex;flex-wrap:wrap;gap:6px}
+.wahl button{background:rgba(255,248,236,.13);color:var(--papier)}
+.wahl button:hover{background:rgba(255,248,236,.26)}
+.wahl button.an{background:var(--gelb);color:var(--tinte)}
+.farbe button{width:44px;padding:0;border:3px solid transparent}
+.farbe button.an{border-color:#fff;box-shadow:0 0 0 2px var(--tinte)}
+.tafel{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.tafel div{display:grid;grid-template-columns:40px 1fr;column-gap:12px;align-items:center;background:rgba(31,10,8,.35);border-radius:8px;padding:10px 12px}
+.tafel svg{grid-row:span 2;width:40px;height:40px;fill:rgba(255,248,236,.2)}
+.tafel b{font:700 19px/1.1 "Barlow Condensed",Arial,sans-serif}
+.tafel span{font-size:14px;line-height:1.25}
+.tafel .da svg{fill:var(--gelb)}
+.tasten{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:7px 26px}
+.tasten div{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:baseline}
+.tasten.breit div{grid-template-columns:128px 1fr;padding:5px 0}
+.knopfreihe{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+#labor{align-items:flex-end;pointer-events:none;background:none}
+#labor .blatt{pointer-events:auto;margin:0;width:min(560px,100%);max-height:min(74vh,100%)}
+#labor .zeile{grid-template-columns:1fr;gap:6px}
+#fotoleiste{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:min(720px,94vw);background:var(--glas);padding:10px;border-radius:10px;align-items:center}
+#fotobild{display:block;max-width:100%;border:10px solid #fff;border-radius:3px}
+@media(max-width:860px){#kiste .kopf #suche{order:3;flex:1 1 150px;width:auto}#kiste .kopf #k-labor{order:4}#leisten{flex-direction:column;align-items:center;gap:6px}#hilfe{display:none}#werkzeug button{height:48px}#faecher button{width:44px;height:44px}#artikel span{display:none}}
+@media(max-width:600px){#koerper{top:auto;bottom:304px;left:12px;padding:6px 10px 6px 8px}#koerper svg{height:62px}#koerper b{font-size:19px}#totenschein{right:12px;bottom:12px;padding:16px 18px}#totenschein h2{font-size:23px}#titel{padding:0;justify-content:center;background:rgba(20,3,4,.35)}.karte{width:min(420px,calc(100% - 32px));padding:74px 22px 18px;margin-bottom:24px;background-image:repeating-conic-gradient(from 4deg at 50% 190px,rgba(255,206,31,.17) 0 9deg,transparent 9deg 22.5deg)}.karte h1{font-size:clamp(40px,14vw,56px)}.karte nav button{min-height:46px}.zeile{grid-template-columns:1fr}.kopf{padding:12px 14px}.inhalt{padding:14px}.reiter{padding:0 10px}#regal{grid-template-columns:repeat(2,minmax(0,1fr))}.schirm{padding:8px}#meldungen{top:112px}#werkzeug{max-width:100%}#tasten{bottom:178px}#schaden{font-size:20px}}
+@media(max-height:560px){#koerper svg{height:52px}.finger #meldungen{width:min(400px,46vw);transform:translateX(-62%)}#totenschein{padding:12px 18px}#totenschein h2{font-size:20px;margin-bottom:6px}#totenschein dl{gap:2px 14px;font-size:14px;margin-bottom:10px}#totenschein button{min-height:44px}.karte{padding:20px 26px 12px}.karte::before{display:none}.karte h1{font-size:42px;margin-bottom:4px}.karte .unter{margin-bottom:10px;font-size:19px}.karte nav{grid-template-columns:1fr 1fr;gap:7px}.karte nav button{min-height:44px}.karte nav button.haupt{grid-column:1/-1;min-height:48px}.warn{display:none}#artikel{display:none}#tasten{bottom:84px;grid-template-columns:repeat(4,60px)}#leisten{flex-direction:row}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="3D-Ansicht des Dorfs Unterknallbach"></canvas>
+<div id="bubbles" aria-hidden="true"></div>
+<div id="rand"></div><canvas id="blut" aria-hidden="true" width="1" height="1"></canvas><div id="balken"></div>
+
+<main id="titel" class="schirm">
+  <div class="karte">
+    <h1>KRAWUMM</h1>
+    <p class="unter">Feuerwerk-Sandbox für ein ganzes Dorf</p>
+    <div id="laden">
+      <div id="lunte" role="progressbar" aria-label="Ladefortschritt" aria-valuemin="0" aria-valuemax="100"><i></i><s></s></div>
+      <p id="ladetext">Kiste wird geöffnet …</p>
+    </div>
+    <nav id="titelmenue" hidden>
+      <button class="haupt" id="b-start">Losspielen</button>
+      <button id="b-show">Große Show ansehen</button>
+      <button id="b-hilfe">So geht’s</button>
+      <button id="b-opt">Einstellungen</button>
+    </nav>
+    <div class="warn"><b>18</b><p class="klein">Zeigt Blut und abgerissene Gliedmaßen, abschaltbar in den Einstellungen. Im echten Leben: Abstand halten, nie in der Hand zünden, Blindgänger liegen lassen.</p></div>
+  </div>
+</main>
+
+<div id="hud" hidden>
+  <div id="euro"></div>
+  <div id="kreuz"></div><div id="hinweis"></div>
+  <div id="schaden"><small>Schaden</small><span id="summe">0 €</span><span id="opfer"></span></div>
+  <div id="koerper" hidden></div>
+  <div id="lage"></div>
+  <div id="kettenzahl" class="b"></div>
+  <div id="meldungen" role="status"></div>
+  <div id="unten">
+    <div id="artikel"><b></b><span></span></div>
+    <div id="leisten"><div id="werkzeug"></div><div id="faecher"></div></div>
+  </div>
+  <div id="hilfe"><span>Kiste <kbd>Tab</kbd></span><span>Alles anzünden <kbd>Enter</kbd></span><span>Zeitlupe <kbd>T</kbd></span><span>Fliegen <kbd>F</kbd></span><span>Menü <kbd>Esc</kbd></span></div>
+  <div id="oben"><button id="t-kiste">Kiste</button><button id="t-menue">Menü</button></div>
+  <div id="touch"><div id="stick"><i></i></div><div id="tasten"><button id="t-zeit">Zeit-<br>lupe</button><button id="t-flug">Flug</button><button id="t-alles">Alles<br>an</button><button id="t-hoch">Hoch</button><button id="t-werk">Hand /<br>Wurf</button><button id="t-wund" hidden>Ab-binden</button><button id="t-feuer" class="gross">Zünden</button></div></div>
+</div>
+
+<section id="pause" class="schirm" hidden><div class="blatt schmal"><header class="kopf"><h2>Pause</h2><button class="haupt" id="p-weiter">Weiterspielen</button></header><div class="inhalt menue">
+  <button id="p-kiste">Die Kiste öffnen</button><button id="p-labor">Raketen-Labor</button><button id="p-show">Große Show</button><button id="p-foto">Fotomodus</button><button id="p-speichern">Speichern und laden</button><button id="p-preise">Auszeichnungen</button><button id="p-opt">Einstellungen</button><button id="p-hilfe">Steuerung</button><button id="p-nach">Alles nachladen</button><button id="p-neu">Dorf wieder aufbauen</button><button id="p-leer">Aufgebautes wegräumen</button><button id="p-titel">Zum Titelbild</button></div></div></section>
+
+<section id="kiste" class="schirm" hidden><div class="blatt"><header class="kopf"><h2>Die Kiste</h2><input type="text" id="suche" placeholder="Suchen, zum Beispiel Kamuro" aria-label="Artikel suchen" autocomplete="off"><button id="k-labor">Eigene bauen</button><button class="haupt" id="k-zu">Schließen</button></header><div class="reiter" id="reiter" role="tablist"></div><div class="inhalt"><div id="regal"></div></div><p class="fuss klein" id="k-platz"></p></div></section>
+
+<section id="labor" class="schirm" hidden><div class="blatt"><header class="kopf"><h2>Raketen-Labor</h2><button class="haupt" id="l-zu">Schließen</button></header><div class="inhalt" id="laborinhalt"></div><div class="fuss"><div class="knopfreihe" style="margin:0"><button class="haupt" id="l-test">Testschuss</button><button id="l-pack">Einpacken</button><button class="still" id="l-wurf">Zufall</button></div></div></div></section>
+
+<section id="optionen" class="schirm" hidden><div class="blatt schmal"><header class="kopf"><h2>Einstellungen</h2><button class="haupt" data-zu>Fertig</button></header><div class="inhalt" id="optinhalt"></div></div></section>
+<section id="steuerung" class="schirm" hidden><div class="blatt"><header class="kopf"><h2>So geht’s</h2><button class="haupt" data-zu>Verstanden</button></header><div class="inhalt" id="hilfeinhalt"></div></div></section>
+<section id="preise" class="schirm" hidden><div class="blatt"><header class="kopf"><h2>Auszeichnungen</h2><button class="haupt" data-zu>Zurück</button></header><div class="inhalt tafel" id="preisinhalt"></div></div></section>
+<section id="speicher" class="schirm" hidden><div class="blatt schmal"><header class="kopf"><h2>Speichern und laden</h2><button class="haupt" data-zu>Zurück</button></header><div class="inhalt"><div id="staende"></div><h3 style="margin:18px 0 6px">Aufbau als Code</h3><p class="klein" style="margin-bottom:8px">Gespeichert wird nur in diesem Browser. Mit dem Code nimmst du deinen Aufbau mit oder schickst ihn weiter.</p><textarea id="code" rows="4" aria-label="Aufbau-Code" spellcheck="false"></textarea><div class="knopfreihe"><button id="c-mach">Code erzeugen</button><button id="c-kopie">Kopieren</button><button id="c-lade">Code laden</button></div></div></div></section>
+<section id="fotoschirm" class="schirm" hidden><div class="blatt"><header class="kopf"><h2>Dein Foto</h2><button id="f-sichern" hidden>Herunterladen</button><button class="haupt" data-zu>Zurück</button></header><div class="inhalt"><img id="fotobild" alt="Foto aus dem Spiel"><p class="klein" style="margin-top:10px">Tipp: Bild lange drücken oder rechts anklicken, um es zu sichern.</p></div></div></section>
+<div id="fotoleiste" hidden><span class="klein">Kamera frei bewegen, Bild einrichten:</span><button id="f-zoomm" aria-label="Näher">+</button><button id="f-zoomp" aria-label="Weiter weg">−</button><button id="f-stopp">Zeit anhalten</button><button class="haupt" id="f-klick">Auslösen</button><button class="still" id="f-zu">Beenden</button></div>
+<section id="totenschein" role="dialog" aria-label="Totenschein" hidden><h2>Totenschein</h2><dl id="tsinhalt"></dl><button id="ts-weiter">Noch mal leben</button></section>
+<div id="showtext" class="b" hidden></div><button id="showende" hidden>Show beenden</button>
+
+<script>
+window.__boot={v:0,p:function(v,t){this.v=Math.max(this.v,v);var l=document.getElementById('lunte');l.style.setProperty('--p',(this.v*100).toFixed(1)+'%');l.setAttribute('aria-valuenow',Math.round(this.v*100));if(t)document.getElementById('ladetext').textContent=t},
+fail:function(m){this.dead=1;document.getElementById('lunte').hidden=true;document.getElementById('ladetext').textContent=m}};
+window.addEventListener('error',function(e){if(!window.__ready&&!window.__boot.dead)window.__boot.fail('Da ist etwas schiefgegangen: '+(e.message||'unbekannter Fehler')+'. Lade die Seite bitte neu.')});
+window.addEventListener('unhandledrejection',function(e){if(!window.__ready&&!window.__boot.dead)window.__boot.fail('Da ist etwas schiefgegangen: '+((e.reason&&e.reason.message)||'unbekannter Fehler')+'. Lade die Seite bitte neu.')});
+</script>

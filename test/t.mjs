@@ -1,0 +1,39 @@
+// Funktionsprüfungen ohne Bilder
+import {game} from './shot.mjs';
+const k=process.argv[2],g=await game({w:900,h:600}),{ev,run,shot,p}=g; let ok=0,bad=0; const T=(n,c)=>{if(c)ok++;else{bad++;console.log('NICHT OK:',n);}};
+await ev("clearBuilt();$('#meldungen').replaceChildren();SET.shake=false;1");
+if(k==='werk'){
+  T('aufstellen',await ev("setItem('racker');PL.pitch=-.35;1")===1);await run(5);await ev("primary(true);primary(false);1");await run(30);T('eins steht',await ev("Ents.filter(e=>!e.world).length")===1);
+  await ev("undo();1");await run(2);T('zurück',await ev("Ents.filter(e=>!e.world).length")===0);
+  await ev("T_.auto=true;1");for(let i=0;i<3;i++){await ev(`PL.yaw=${-.4+i*.4};1`);await run(4);await ev("primary(true);primary(false);1");await run(4);}T('Auto-Lunte',await ev("Ropes.list.length")===2);await ev("T_.auto=false;1");
+  await ev("window.W0=saveWorld();clearBuilt();1");T('leer',await ev("Ents.filter(e=>!e.world).length")===0&&await ev("Ropes.list.length")===0);T('laden',await ev("loadWorld(W0)")===true);await run(5);T('wieder da',await ev("Ents.filter(e=>!e.world).length")===3&&await ev("Ropes.list.length")===2);
+  await ev("$('#c-mach').click();1");T('Code',(await ev("$('#code').value.length"))>100);await ev("clearBuilt();$('#c-lade').click();1");T('Code laden',await ev("Ents.filter(e=>!e.world).length")===3);await ev("closeAll();1");
+  await ev("Ents.find(e=>!e.world).ignite();1");await run(700);T('alle gezündet über Lunte',await ev("Ents.filter(e=>!e.world&&e.state!=='idle').length")===3);await run(500);T('nachladen',(await ev("reloadAll()"))>0);
+  await ev("clearBuilt();spawn('schlag',PL.x,.2,PL.z-3,0);setTool('greif',true);PL.yaw=0;PL.pitch=-Math.atan2(1.45,3);1");await run(20);await ev("primary(true);1");await run(20);T('gegriffen',await ev("!!T_.grab"));await ev("PL.pitch=.1;1");await run(30);const y=await ev("T_.grab.y");T('hochgehoben',y>1);await ev("secondary();1");await run(25);T('geworfen',await ev("!T_.grab&&Ents.some(e=>!e.world&&e.body.z<PL.z-5)"));
+  await ev("clearBuilt();spawn('racker',-1,.3,PL.z-4,0);spawn('racker',1,.3,PL.z-4,0);setTool('lunte',true);1");for(const x of [-1,1]){await ev(`PL.yaw=Math.atan2(${-x},4);PL.pitch=-Math.atan2(1.3,4.1);1`);await run(6);await ev("primary(true);primary(false);1");}T('verkabelt',await ev("Ropes.list.length")===1);
+  await ev("setTool('weg',true);1");await run(4);await ev("primary(true);primary(false);1");await run(3);T('gelöscht',await ev("Ents.filter(e=>!e.world).length")===1&&await ev("Ropes.list.length")===0);
+  await ev("clearBuilt();setTool('werfer',true);{const n=Npcs[0];n.x=0;n.z=PL.z-9;n.home=[0,PL.z-9];n.state='watch';n.t=-60;PL.x=0;PL.yaw=0;PL.pitch=-.06}1");await run(6);await ev("primary(true);primary(false);1");await run(60);T('Leuchtkugel verletzt',await ev("Npcs[0].wund||Npcs[0].g.tot||Npcs[0].g.char>0"));console.log('Treffer',JSON.stringify(await ev("[Npcs[0].name,Npcs[0].state,Npcs[0].g.sp,Npcs[0].g.feuer]")));
+  await ev("T_.gun=2;PL.pitch=.02;1");await run(60);await ev("primary(true);primary(false);1");await run(200);console.log('Granate',JSON.stringify(await ev("[stats.wund,stats.tot,stats.glied,stats.dmg|0]")));
+  await ev("T_.gun=1;In.down=false;primary(true);1");await run(90);await ev("primary(false);1");await run(60);
+  await ev("ICH.tot&&ICH.neuLeben();Object.assign(PL,{x:0,y:0,z:-19,fly:false});{const n=Npcs[1];n.g.tot||(n.x=0,n.z=-21.5,n.y=0,n.state='watch',n.t=-50,n.body||(n.ab(1,2,1,1,-21,1)));PL.yaw=0;PL.pitch=-.15;setTool('greif',true)}1");await run(3);const h=await ev("$('#hinweis').textContent");await ev("onKey('KeyJ');1");await run(3);console.log('Verbinden',h,JSON.stringify(await ev("[Npcs[1].g.v.join(''),won.has('helfer')]")));
+}
+if(k==='menue'){
+  for(const q of ['low','mid','high','ultra'])if(await ev(`!!QUALITY['${q}']`)){await ev(`setQuality('${q}');1`);await run(3);await ev("window.__draw();boom(6,.4,-30,2,{});1");await run(5);}
+  console.log('Stufen',JSON.stringify(await ev("Object.keys(QUALITY)")),'Zeiten',JSON.stringify(await ev("Object.keys(TIMES)")));for(const t of await ev("Object.keys(TIMES)")){await ev(`setTime('${t}');1`);await run(3);await ev("window.__draw();1");}
+  await ev("stack=[];open_('optionen');1");const n=await ev("$('#optinhalt').querySelectorAll('button').length");for(let i=0;i<n;i++){await ev(`$('#optinhalt').querySelectorAll('button')[${i}].click();1`);await run(1);}T('Einstellungen',n>20);await ev("SET.blut=true;SET.shake=false;setTime('nacht');SET.hud=1;back();1");
+  await ev("open_('optionen');{const b=[...$('#optinhalt').querySelectorAll('.zeile')].find(z=>z.textContent.startsWith('Blut'));b.querySelectorAll('button')[1].click()}1");T('Blut aus',await ev("SET.blut")===false);await ev("closeAll();1");await ev("boom(Npcs[0].x+.5,.3,Npcs[0].z+.3,6,{});boom(PL.x+.6,.3,PL.z,6,{});1");await run(60);T('ohne Blut keine Teile',await ev("Teile.L.length")===0&&await ev("!ICH.tot"));await ev("SET.blut=true;1");
+  await ev("clearBuilt();open_('labor');$('#l-wurf').click();$('#l-test').click();1");await run(120);T('Labor schießt',await ev("stats.bursts")>0);await ev("LAB.name='Prüfkugel';$('#l-pack').click();1");await run(4);T('eingepackt',await ev("customs.length")===1&&await ev("T_.item.startsWith('c')"));await ev("PL.pitch=-.3;1");await run(5);await ev("primary(true);primary(false);Ents.filter(e=>!e.world).forEach(e=>e.ignite());1");await run(300);await ev("clearBuilt();dropCustom(customs[0].id);1");T('entfernt',await ev("customs.length")===0);
+  await ev("photo(true);1");await run(5);T('Foto an',await ev("Photo.on"));await ev("$('#f-stopp').click();1");await run(5);T('Zeit steht',await ev("G.scale")===0);await ev("$('#f-zoomm').click();$('#f-stopp').click();1");await ev("window.__draw();snap();1");await p.waitForTimeout(700);T('Bild da',await ev("!$('#fotoschirm').hidden&&!!Photo.url"));await shot('t-foto',false);await ev("$('#fotoschirm').hidden=true;photo(false);1");await run(3);T('Foto aus',await ev("!Photo.on&&G.hud"));
+  await ev("boom(4,.4,-22,6,{});1");await run(40);await ev("ICH.ab(0,1,PL.x,1,PL.z-1,2);1");await run(20);await ev("resetWorld(false);1");await run(10);T('alles heil',await ev("ICH.s.join('')")==='3322'&&await ev("Teile.L.length")===0&&await ev("Npcs.length===npcSoll&&Npcs.every(n=>!n.wund&&!n.g.tot)"));
+  await ev("onKey('KeyT');1");await run(30);T('Zeitlupe',await ev("G.scale")<.3);await ev("onKey('KeyT');onKey('KeyF');1");await run(20);T('Flug',await ev("PL.fly"));await ev("onKey('KeyF');toMenu();1");await run(30);T('Titel',await ev("G.mode")==='menu');await ev("startGame();1");await run(5);T('wieder im Spiel',await ev("G.mode")==='play');
+}
+if(k==='show'){
+  await ev("Snd.start=()=>{};Show.start();1");await run(30);T('Show läuft',await ev("Show.on&&G.mode==='show'"));const L=await ev("Show.end||Show.len||0");console.log('Ende bei',L);
+  await ev("{const t=182;Show.t=t;Show.t0=null;Show.said=99;Show.real=20;while(Show.pi<Show.plan.length&&Show.plan[Show.pi].t<t)Show.pi++;}1");for(let i=0;i<40;i++){await run(40,1/40);if(!await ev("Show.on")){console.log('fertig nach',i,'s');break;}}T('Show endet von selbst',!await ev("Show.on"));console.log('Modus danach',await ev("G.mode"),'gewonnen',await ev("won.has('show')"));await run(30);await shot('t-nachshow');
+  await ev("Show.start();1");await run(20);await ev("onKey('Escape');1");await run(5);T('abbrechen',!await ev("Show.on"));console.log('Modus',await ev("G.mode"));
+}
+if(k==='ton'){
+  // die Musik prüft m.mjs abschnittsweise
+  const q=await ev("(()=>{const o={};for(const k in BUF){let nan=0,pk=0,n=0;for(const b of BUF[k]){const d=b instanceof Float32Array?b:b.getChannelData(0);n+=d.length;for(let i=0;i<d.length;i++){if(d[i]!==d[i])nan++;const a=Math.abs(d[i]);if(a>pk)pk=a;}}if(nan||pk>1.001||pk<.05)o[k]=[nan,+pk.toFixed(2)];}return [Object.keys(BUF).length,o]})()");console.log('Klänge',JSON.stringify(q));
+}
+console.log(k,'ok',ok,'schlecht',bad);await g.end();

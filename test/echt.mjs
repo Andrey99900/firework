@@ -1,0 +1,10 @@
+// Die ausgelieferte index.html in Echtzeit: normal oder in einem streng abgeschotteten Rahmen
+import {open} from './shot.mjs';import fs from 'fs';
+const k=process.argv[2];fs.writeFileSync('test/rahmen.html','<!DOCTYPE html><html><body style="margin:0"><iframe id="r" sandbox="allow-scripts" src="../index.html" style="border:0;width:100vw;height:100vh"></iframe></body></html>');
+const o=await open(k==='rahmen'?'test/rahmen.html':'index.html',{w:k==='handy'?390:420,h:k==='handy'?700:250,mobile:k==='handy'}),{p,errs}=o;let f=p.mainFrame();if(k==='rahmen'){await p.waitForSelector('#r');f=await (await p.$('#r')).contentFrame();}
+const t0=Date.now();try{await f.waitForSelector('#titelmenue:not([hidden]) button',{timeout:42000,state:'visible'});console.log(k,'bereit nach',((Date.now()-t0)/1000).toFixed(1)+' s');
+ {const t=Date.now();if(k==='handy')await f.locator('#b-start').tap({timeout:20000});else{const b=await f.locator('#b-start').boundingBox({timeout:15000});await p.mouse.click(b.x+b.width/2,b.y+b.height/2);}await f.waitForSelector('#hud:not([hidden])',{timeout:20000});console.log(k,'Start nach Klick',((Date.now()-t)/1000).toFixed(1)+' s');}await p.waitForTimeout(1500);
+ if(k!=='handy'){await p.mouse.move(200,120);await p.mouse.click(210,125);await p.keyboard.press('KeyE');await p.waitForTimeout(1200);await p.keyboard.down('KeyW');await p.waitForTimeout(900);await p.keyboard.up('KeyW');await p.mouse.click(210,125,{button:'right'});await p.waitForTimeout(1500);}else{await f.locator('#t-feuer').tap();await p.waitForTimeout(3500);}
+ console.log(JSON.stringify(await f.evaluate(()=>({hud:!document.querySelector('#hud').hidden,schaden:document.querySelector('#hud').innerText.replace(/\s+/g,' ').slice(0,120),toast:document.querySelector('#meldungen').innerText.replace(/\s+/g,' ').slice(0,160)}))));await p.screenshot({path:`test/echt-${k}.png`});
+}catch(e){console.log(k,'FEHLER',e.message.slice(0,400));}
+console.log(errs.length?'FEHLER:\n'+errs.slice(0,6).join('\n'):'keine Fehler');await o.close();
