@@ -42,6 +42,7 @@ vec2 feld(float c,vec2 co){return (vec2(mod(c,4.),3.-floor(c*.25+.001))+co*.488+
 vec3 durch(float d,float alt){return exp(-mix(vec3(1.02,6.0,5.4),vec3(1.75,5.2,4.4),alt)*d);}`; // Licht, das durch die Blutschicht kommt
 const MULT = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 const ADDI = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+const DECK = { ...ADDI, blendDst: THREE.OneMinusSrcAlphaFactor }; // Glanz deckt, was darunter liegt: übereinanderliegende Lachen werden nicht heller
 const GB = '11.5'; // gleiche Schwerkraft wie GRAV
 
 // iP Ort, Start | iV Geschwindigkeit, Dauer | iC Dicke, Fleckfaktor, Zähigkeit, Größe | iD Aufschlagzeit, Zufall, Bodenhöhe, Feld
@@ -70,14 +71,15 @@ const V_DECAL = `attribute vec4 iP,iN,iS,iA;uniform float uT;varying vec2 vU,vC;
     vec2 co=position.xy;float g=1.-exp(-t*3./max(iA.y,.02)),s=iA.w<.5?.55+.45*g:1.;vec3 p=iP.xyz+n*(.014+iS.w*.008)+T*co.x*iS.x*s+B*co.y*iS.y*s;vP=p;vN=n;vX=T;vY=B;vC=co;vU=feld(iS.z,co);
     vec4 o=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*o;gl_Position.z-=.0003*gl_Position.w;vA=vec4(iA.x*(1.-smoothstep(iA.z*.88,iA.z,t)),g,t,-o.z);}`;
 const F_DECAL = GLSL_BLUT + `varying vec2 vU,vC;varying vec4 vA;varying vec3 vP,vN,vX,vY;varying float vM;uniform float uFogD;
-  float dicke(vec2 u){float h=texture2D(uBlutT,u).r;if(vM>.5&&vM<1.5){float q=mix(.8,.05,vA.y);return smoothstep(q,q+.035,h)*(.55+.75*smoothstep(q,q+.4,h));}float c=smoothstep(.24,.40,h)*(.42+.65*h);if(vM>1.5)c*=smoothstep(-.02,.05,vA.y*1.9-(1.-(vC.y*.5+.5)));return c;}`;
+  float dicke(vec2 u){float h=texture2D(uBlutT,u).r;if(vM>.5&&vM<1.5){float q=mix(.8,.05,vA.y);return smoothstep(q,q+.035,h)*(.55+.75*smoothstep(q,q+.4,h));}float c=smoothstep(.24,.40,h)*(.42+.65*h);if(vM>1.5)c*=smoothstep(-.02,.05,vA.y*1.9-(1.-(vC.y*.5+.5)));return c;}
+  float hoehe(vec2 u){if(vM>.5&&vM<1.5){float q=mix(.8,.05,vA.y);return smoothstep(q-.01,q+.07,texture2D(uBlutT,u).r)*.55;}return dicke(u);}`;
 const mDecal = new THREE.ShaderMaterial({ uniforms: UB, ...MULT, vertexShader: V_DECAL, fragmentShader: F_DECAL + `void main(){float c=dicke(vU)*vA.x;if(c<.008)discard;gl_FragColor=vec4(mix(vec3(1.),durch(c,clamp(vA.z/140.,0.,1.)),exp(-vA.w*uFogD)),1.);}` });
 // Zweiter Durchgang: nasser Glanz, in dem sich Feuerwerk und Laternen spiegeln
-const mGlanz = new THREE.ShaderMaterial({ uniforms: UB, ...ADDI, vertexShader: V_DECAL, fragmentShader: `uniform vec4 uLP[${NL}];uniform vec3 uLC[${NL}];uniform vec3 uAmb;uniform sampler2D uLampT;uniform float uLampK;` + F_DECAL + `
-  void main(){float c=dicke(vU);if(c<.02||vA.w>45.)discard;float e=.0035,hx=dicke(vU+vec2(e,0.))-dicke(vU-vec2(e,0.)),hy=dicke(vU+vec2(0.,e))-dicke(vU-vec2(0.,e));vec3 n=normalize(vN-(vX*hx+vY*hy)*.9),v=normalize(cameraPosition-vP);
+const mGlanz = new THREE.ShaderMaterial({ uniforms: UB, ...DECK, vertexShader: V_DECAL, fragmentShader: `uniform vec4 uLP[${NL}];uniform vec3 uLC[${NL}];uniform vec3 uAmb;uniform sampler2D uLampT;uniform float uLampK;` + F_DECAL + `
+  void main(){float c=dicke(vU);if(c<.02||vA.w>45.)discard;float e=.0035,hx=hoehe(vU+vec2(e,0.))-hoehe(vU-vec2(e,0.)),hy=hoehe(vU+vec2(0.,e))-hoehe(vU-vec2(0.,e));vec3 n=normalize(vN-(vX*hx+vY*hy)*.9),v=normalize(cameraPosition-vP);
     vec3 lp=texture2D(uLampT,vP.xz/${MAPS}.+.5).rgb*uLampK*exp(-max(vP.y-3.6,0.)*.5),I=uAmb*1.6+lp*.7,S=vec3(0.);for(int i=0;i<${NL};i++){vec3 l=uLP[i].xyz-vP;vec3 q=uLC[i]/(dot(l,l)+uLP[i].w);I+=q*.2*max(dot(n,normalize(l)),0.);S+=q*pow(max(dot(n,normalize(normalize(l)+v)),0.),90.)*1.6;}
     vec3 r=reflect(-v,n);float fr=.03+.24*pow(1.-max(dot(n,v),0.),4.);S+=(min(uAmb,vec3(2.))*.55+lp*(.35+2.2*pow(max(r.y,0.),6.)*step(.02,abs(hx)+abs(hy))))*fr;
-    float nass=exp(-vA.z/70.)*smoothstep(45.,20.,vA.w);gl_FragColor=vec4((vec3(.042,.0007,.0011)*min(I,vec3(3.))+S/(1.+max(S.r,max(S.g,S.b))*1.6)*vec3(.60,.46,.44)*nass)*min(c*1.4,1.)*min(vA.x,1.),1.);}` });
+    float nass=exp(-vA.z/70.)*smoothstep(45.,20.,vA.w);float al=smoothstep(.10,.95,c)*min(vA.x,1.)*exp(-vA.w*uFogD);gl_FragColor=vec4((vec3(.075,.0011,.0017)*min(I,vec3(3.))+S/(1.+max(S.r,max(S.g,S.b))*1.6)*vec3(.60,.46,.44)*nass)*min(c*1.4,1.)*min(vA.x,1.),al*.85);}` });
 
 class BPool extends Pool { constructor(cap) { super(cap, 16); this.geo.setAttribute('iN', this.geo.attributes.iV); this.geo.setAttribute('iS', this.geo.attributes.iC); this.geo.setAttribute('iA', this.geo.attributes.iD); this.geo.setAttribute('position', new THREE.Float32BufferAttribute(QUAD, 3)); this.geo.setIndex([0, 1, 2, 0, 2, 3]); } }
 const Blut = {

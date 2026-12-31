@@ -1,5 +1,5 @@
 import {open,ready} from './shot.mjs';
-const {b,p,errs,close}=await open('test/game.html',{w:640,h:360});
+const {b,p,errs,close}=await open(process.env.GROSS?'test/game.html':'test/game-k.html',{w:640,h:360});
 await p.evaluate(()=>{window.__manual=true});
 const c=await p.context().newCDPSession(p); await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval',{interval:2000}); await c.send('Profiler.start');
 const ok=await ready(p,errs,'()=>window.__ready||window.__boot.dead',58000);

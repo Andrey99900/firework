@@ -51,7 +51,7 @@ function resize(force) {
 
 const mBright = fsMat(`uniform sampler2D tA,tS,tM;uniform vec2 px,uTh;
   vec3 g(vec2 u){vec4 m=texture2D(tM,u);vec3 a=texture2D(tA,u).rgb;float l=max(a.r,max(a.g,a.b));a*=smoothstep(uTh.x,uTh.y,l);vec3 m2=m.rgb;float k=max(m2.r,max(m2.g,m2.b));m2*=smoothstep(.5,1.8,k);
-    vec3 c=a*(1.-m.a)+m2+texture2D(tS,u).rgb*(1.-.3*m.a);c=min(c,vec3(60.));return c/(1.+.04*max(c.r,max(c.g,c.b)));}
+    vec3 c=a*(1.-m.a)+m2+texture2D(tS,u).rgb*(1.-.3*m.a);c=clamp(c,vec3(0.),vec3(60.));return c/(1.+.04*max(c.r,max(c.g,c.b)));}
   void main(){vec3 c=g(vUv)*.4+(g(vUv+px*vec2(1,1))+g(vUv+px*vec2(-1,1))+g(vUv+px*vec2(1,-1))+g(vUv+px*vec2(-1,-1)))*.15;gl_FragColor=vec4(c,1.);}`,
   { tA: { value: null }, tS: { value: null }, tM: { value: null }, px: { value: new THREE.Vector2() }, uTh: { value: new THREE.Vector2(.55, 1.6) } });
 const mDown = fsMat(`uniform sampler2D tA;uniform vec2 px;
@@ -70,9 +70,9 @@ const mAO = fsMat(GLSL_NOISE + `uniform sampler2D tD;uniform vec2 uTan,px;unifor
   float lz(vec2 u){return uN*uF/(uF-texture2D(tD,u).x*(uF-uN));}
   vec3 vp(vec2 u){float z=lz(u);return vec3((u*2.-1.)*uTan*z,z);}
   void main(){vec3 p=vp(vUv);float key=clamp(p.z/220.,0.,1.);vec3 pk=vec3(1.,floor(key*255.)/255.,fract(key*255.));if(p.z>200.){gl_FragColor=vec4(pk,1.);return;}
-    vec3 a=p-vp(vUv-vec2(px.x,0.)),b=vp(vUv+vec2(px.x,0.))-p,c=p-vp(vUv-vec2(0.,px.y)),d=vp(vUv+vec2(0.,px.y))-p;vec3 dx=abs(a.z)<abs(b.z)?a:b,dy=abs(c.z)<abs(d.z)?c:d,n=normalize(cross(dx,dy));if(n.z>0.)n=-n;
+    vec3 a=p-vp(vUv-vec2(px.x,0.)),b=vp(vUv+vec2(px.x,0.))-p,c=p-vp(vUv-vec2(0.,px.y)),d=vp(vUv+vec2(0.,px.y))-p;vec2 ra=px*3.;vec3 dx=vUv.x<ra.x?b:vUv.x>1.-ra.x?a:abs(a.z)<abs(b.z)?a:b,dy=vUv.y<ra.y?d:vUv.y>1.-ra.y?c:abs(c.z)<abs(d.z)?c:d,n=normalize(cross(dx,dy));if(n.z>0.)n=-n;
     float sum=0.,ph=ign(gl_FragCoord.xy)*6.2831853,bias=.012+p.z*.0025;float R=uR*(1.+p.z*.02),R2=R*R,rp=min(R*uP/p.z,uP*.16);
-    for(int i=0;i<14;i++){float t=(float(i)+.5)/14.,an=t*31.4159+ph;vec2 u=vUv+vec2(cos(an),sin(an))*t*rp*px;vec3 v=vp(u)-p;float vv=dot(v,v),vn=dot(v,n)-bias,f=max(R2-vv,0.);sum+=f*f*f*max(vn/(vv+.012*R2),0.);}
+    for(int i=0;i<14;i++){float t=(float(i)+.5)/14.,an=t*31.4159+ph;vec2 u=vUv+vec2(cos(an),sin(an))*t*rp*px;if(u.x<0.||u.y<0.||u.x>1.||u.y>1.)continue;vec3 v=vp(u)-p;float vv=dot(v,v),vn=dot(v,n)-bias,f=max(R2-vv,0.);sum+=f*f*f*max(vn/(vv+.012*R2),0.);}
     float A=max(0.,1.-sum*(5.*1.15/14.)*R/(R2*R2*R2));pk.x=mix(A,1.,smoothstep(120.,200.,p.z));gl_FragColor=vec4(pk,1.);}`,
   { tD: { value: null }, uTan: { value: new THREE.Vector2() }, px: { value: new THREE.Vector2() }, uN: { value: .06 }, uF: { value: 2400 }, uP: { value: 500 }, uR: { value: 1.05 } }, { blending: THREE.NoBlending });
 const mAOB = fsMat(`uniform sampler2D tA;uniform vec2 d;float k(vec4 q){return q.g+q.b/255.;}

@@ -78,7 +78,7 @@ function handRuhe(m) {
 }
 function gHandF(B, m, h, em = 0) {
   if (h > .015) { const a = ellF(0, -.052, .002, .0165, .054, .0390), b = kegelF([m * .006, -.105, 0], [m * .030, -.150, 0], .0165, .0125), d = kegelF([m * .010, -.046, .036], [m * .022, -.092, .046], .0125, .0105); form(B, (x, y, z) => sMin(sMin(a(x, y, z), b(x, y, z * .62), .02), d(x, y, z), .01), [-.05, -.20, -.07], [.07, .02, .08], h * .8, { farbe: (x, y, z, B) => { B.em = em; B.st('haut'); return HAUTW; } }); return; }
-  const P = handRuhe(m); form(B, handF(P), [-.05, -.20, -.06], [.05, .022, .075], h, { farbe: (x, y, z, B) => { B.em = em; B.st('haut'); return HAUTW; }, ton: handTon(P) }); }
+  const P = handRuhe(m); form(B, handF(P), [-.062, -.20, -.066], [.062, .022, .078], h, { farbe: (x, y, z, B) => { B.em = em; B.st('haut'); return HAUTW; }, ton: handTon(P) }); }
 
 // ---- Beine ----
 function schuhF(y0) { // y0 = Höhe der Sohle

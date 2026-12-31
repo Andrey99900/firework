@@ -136,8 +136,8 @@ void main(){
     vec3 q=vLP*GOREM+vec3(s0,s0*.7,s0*1.3);float n1=vn2(q.xy*8.)*.5+vn2(q.zy*9.5+4.)*.5,n2=vn2(q.xz*33.)*.45+vn2(q.yx*41.)*.55,nn=n1*.74+n2*.26;
     alb=mix(alb,alb*(.42+.55*n2+.55*vn2(vec2(q.x*90.+q.z*70.,q.y*14.))),vFl);
     float c=smoothstep(0.,.15,g.y*1.3-nn)*(1.-vFl*.55),fk=vn2(q.xy*71.+q.z*38.)*.5+vn2(q.zy*83.-q.x*29.)*.5,bx=g.x*1.25-(1.-nn)+(fk-.5)*.20,b=max(smoothstep(0.,.05,bx)*(.62+.38*smoothstep(.06,.24,bx)),smoothstep(.70,.76,vn2(vec2(q.x*52.+q.z*47.,q.y*57.)))*smoothstep(-.34,-.02,bx)*step(.01,g.x)*.9)*(1.-vFl);
-    alb=mix(alb,vec3(.013,.011,.010)*(.5+n2),c*.95);alb=mix(alb,mix(vec3(.23,.007,.009),vec3(.12,.002,.004),smoothstep(.04,.3,bx))*(.5+.75*n2),b*.95);haut*=1.-max(b,c);
-    nass=max(b*.75,vFl);ro=mix(ro,.24+.16*n2,nass);N=normalize(mix(N,normalize(G+(vec3(vn2(vLP.xy*60.),vn2(vLP.yz*60.),vn2(vLP.zx*60.))-.5)*.5),nass));
+    alb=mix(alb,vec3(.013,.011,.010)*(.5+n2),c*.95);alb=mix(alb,mix(vec3(.165,.005,.006),vec3(.085,.0018,.003),smoothstep(.04,.3,bx))*(.5+.75*n2),b*.95);haut*=1.-max(b,c);
+    nass=max(b*.45,vFl);ro=mix(ro,.27+.18*n2,nass);N=normalize(mix(N,normalize(G+(vec3(vn2(vLP.xy*60.),vn2(vLP.yz*60.),vn2(vLP.zx*60.))-.5)*.5),nass));
     glut=vec3(4.5,.85,.07)*vSt*c*smoothstep(.62,.80,vn2(q.xy*24.+uT*.4)*.5+vn2(q.zy*27.)*.5)*g.w;}
   #endif
   #ifdef SCHNEE

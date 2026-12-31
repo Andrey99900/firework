@@ -6,7 +6,7 @@ const Menu = { // Titelbild: das Dorf feuert von allein, die Kamera kreist langs
   camera() {
     const T = calm ? 0 : G.real * .03, wide = camera.aspect > 1;
     if (SET.time === 'tag' || SET.time === 'abend') { // bei Tag: Wiese, Leute, See und Berge
-      camera.position.set((wide ? -7.5 : -2) + Math.sin(T) * 3.2, 2.05 + Math.sin(T * 1.7) * .25, -12.2 + Math.cos(T) * 1.4); camera.fov = wide ? 58 : 84; camera.updateProjectionMatrix(); camera.rotation.z = 0; camera.lookAt((wide ? -22 : 3) + Math.sin(T) * -9, wide ? 15 : 24, PZ); camera.updateMatrixWorld(); return;
+      camera.position.set((wide ? 11 : 6) + Math.sin(T) * 1.8, 2 + Math.sin(T * 1.7) * .22, -15.7 + Math.cos(T) * .4); camera.fov = wide ? 56 : 80; camera.updateProjectionMatrix(); camera.rotation.z = 0; camera.lookAt((wide ? -6 : 16) + Math.sin(T) * -9, wide ? 13 : 22, PZ); camera.updateMatrixWorld(); return;
     }
     camera.position.set(Math.sin(T) * 9 + (wide ? 3 : 0), 3.1 + Math.sin(T * 1.7) * .8, 4 + Math.cos(T) * 4); camera.fov = wide ? 70 : 92; camera.updateProjectionMatrix(); camera.rotation.z = 0; camera.lookAt((wide ? -30 : 0) + Math.sin(T) * -8, wide ? 36 : 30, PZ); camera.updateMatrixWorld(); },
 };

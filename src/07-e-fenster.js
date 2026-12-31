@@ -20,7 +20,7 @@ const Win = {
         float fr=smoothstep(aa,-aa,m),sh=sonne(vWP,n),aI=0.;
         // Zimmer: Strahl gegen einen Quader hinter der Scheibe
         vec3 d=vec3(dot(-V,t),-V.y,max(dot(V,n),.03));float W=k==4.?sz.x*.5+.5:1.5+z2*.9,T=k==4.?2.3:3.2+z3,yb=k==4.?-1.25:k==5.?-1.02:-1.55,yo=k==4.?1.25:1.15;
-        float tz=T/d.z,tx=((d.x>0.?W:-W)-q.x)/(abs(d.x)<1e-4?1e-4:d.x),ty=((d.y>0.?yo:yb)-q.y)/(abs(d.y)<1e-4?1e-4:d.y),ti=min(tz,min(tx,ty));vec3 h=vec3(q,0.)+d*ti;
+        float tz=T/d.z,tx=d.x>0.?(W-q.x)/max(d.x,1e-4):(-W-q.x)/min(d.x,-1e-4),ty=d.y>0.?(yo-q.y)/max(d.y,1e-4):(yb-q.y)/min(d.y,-1e-4),ti=max(0.,min(tz,min(tx,ty)));vec3 h=vec3(q,0.)+d*ti;
         vec3 wa=bunt(z3,vec3(.62,.56,.45),vec3(.50,.55,.52),vec3(.66,.60,.55),vec3(.55,.42,.34)),al=wa;
         if(ti==ty)al=d.y>0.?vec3(.72,.71,.68):vec3(.22,.13,.07)*(.8+.3*vn2(h.xz*vec2(3.,22.)));
         else if(ti==tz){vec2 r=h.xy;if(k==4.){float f=fract(r.y*1.9+.1);vec2 c=floor(vec2(r.x*5.5,r.y*1.9+.1));float a=h21(c+z*31.);al=f<.10?vec3(.20,.12,.07):a>.22&&f<.35+.55*a&&fract(r.x*5.5)>.10?.10+.62*pow(.5+.5*cos(6.283*(h21(c+3.)+vec3(0.,.33,.67))),vec3(1.6)):wa*.6;}
