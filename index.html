@@ -58,6 +58,12 @@ kbd{display:inline-block;min-width:24px;padding:1px 7px;border-radius:4px;backgr
 #lunte s::after{background:#fff;transform:scale(.55)}
 @keyframes funk{50%{transform:rotate(45deg) scale(1.25)}}
 #ladetext{min-height:22px;text-align:center}
+#ladehilfe{margin-top:14px;display:grid;gap:10px;text-align:center}
+#panne{z-index:60;background:rgba(20,3,4,.86)}
+#panne p{margin-bottom:14px;user-select:text;-webkit-user-select:text}
+#panne .knoepfe{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+#panne .knoepfe button{min-height:50px;flex:1 1 220px}
+#panne textarea{height:150px;resize:none;font:14px/1.4 Consolas,Menlo,monospace}
 
 /* Anzeige im Spiel */
 #hud{position:fixed;inset:0;z-index:5;pointer-events:none}
@@ -75,7 +81,12 @@ kbd{display:inline-block;min-width:24px;padding:1px 7px;border-radius:4px;backgr
 #lage span.an{background:var(--gelb);color:var(--tinte)}
 #kettenzahl{position:absolute;right:5vw;top:32%;text-align:right;color:var(--gelb);-webkit-text-stroke:7px var(--tinte);paint-order:stroke fill;font-size:clamp(34px,6vw,62px);transition:opacity .4s,transform .1s;opacity:0}
 #kettenzahl small{display:block;font:700 22px/1 "Barlow Condensed",Arial,sans-serif;color:var(--papier);-webkit-text-stroke-width:5px}
-#meldungen{position:absolute;left:50%;top:70px;transform:translateX(-50%);display:grid;gap:8px;justify-items:center;width:min(560px,92vw)}
+#meldungen{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:45;pointer-events:none;display:grid;gap:8px;justify-items:center;width:min(560px,92vw)}
+.kino #meldungen,#fotoleiste:not([hidden])~#meldungen{display:none}
+.schirm:not([hidden])~#meldungen{top:auto;bottom:24px}
+#fotoschirm:not([hidden])~#meldungen{display:grid}
+#titel:not([hidden])~#meldungen{top:auto;bottom:24px;left:auto;right:24px;transform:none;width:min(460px,calc(100vw - 48px))}
+#titel:not([hidden])~#meldungen .meldung:not(.stern){background:#2b0b0e}
 .meldung{background:var(--glas);padding:9px 18px;border-radius:7px;font-weight:600;text-align:center;animation:rein .22s ease-out}
 .meldung.stern{background:var(--gelb);color:var(--tinte);display:grid;grid-template-columns:auto 1fr;gap:2px 12px;text-align:left;align-items:center;padding:10px 20px 10px 14px}
 .meldung.stern svg{grid-row:span 2;width:38px;height:38px;fill:var(--rot)}
@@ -187,6 +198,7 @@ body.tot #unten,body.tot #hilfe,body.tot #kreuz,body.tot #hinweis,body.tot #touc
 #labor .zeile{grid-template-columns:1fr;gap:6px}
 #fotoleiste{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:min(720px,94vw);background:var(--glas);padding:10px;border-radius:10px;align-items:center}
 #fotobild{display:block;max-width:100%;border:10px solid #fff;border-radius:3px}
+@media(max-width:1160px){#hilfe{bottom:98px}}
 @media(max-width:860px){#kiste .kopf #suche{order:3;flex:1 1 150px;width:auto}#kiste .kopf #k-labor{order:4}#leisten{flex-direction:column;align-items:center;gap:6px}#hilfe{display:none}#werkzeug button{height:48px}#faecher button{width:44px;height:44px}#artikel span{display:none}}
 @media(max-width:600px){#koerper{top:auto;bottom:304px;left:12px;padding:6px 10px 6px 8px}#koerper svg{height:62px}#koerper b{font-size:19px}#totenschein{right:12px;bottom:12px;padding:16px 18px}#totenschein h2{font-size:23px}#titel{padding:0;justify-content:center;background:rgba(20,3,4,.35)}.karte{width:min(420px,calc(100% - 32px));padding:74px 22px 18px;margin-bottom:24px;background-image:repeating-conic-gradient(from 4deg at 50% 190px,rgba(255,206,31,.17) 0 9deg,transparent 9deg 22.5deg)}.karte h1{font-size:clamp(40px,14vw,56px)}.karte nav button{min-height:46px}.zeile{grid-template-columns:1fr}.kopf{padding:12px 14px}.inhalt{padding:14px}.reiter{padding:0 10px}#regal{grid-template-columns:repeat(2,minmax(0,1fr))}.schirm{padding:8px}#meldungen{top:112px}#werkzeug{max-width:100%}#tasten{bottom:178px}#schaden{font-size:20px}}
 @media(max-height:560px){#koerper svg{height:52px}.finger #meldungen{width:min(400px,46vw);transform:translateX(-62%)}#totenschein{padding:12px 18px}#totenschein h2{font-size:20px;margin-bottom:6px}#totenschein dl{gap:2px 14px;font-size:14px;margin-bottom:10px}#totenschein button{min-height:44px}.karte{padding:20px 26px 12px}.karte::before{display:none}.karte h1{font-size:42px;margin-bottom:4px}.karte .unter{margin-bottom:10px;font-size:19px}.karte nav{grid-template-columns:1fr 1fr;gap:7px}.karte nav button{min-height:44px}.karte nav button.haupt{grid-column:1/-1;min-height:48px}.warn{display:none}#artikel{display:none}#tasten{bottom:84px;grid-template-columns:repeat(4,60px)}#leisten{flex-direction:row}}
@@ -205,6 +217,7 @@ body.tot #unten,body.tot #hilfe,body.tot #kreuz,body.tot #hinweis,body.tot #touc
     <div id="laden">
       <div id="lunte" role="progressbar" aria-label="Ladefortschritt" aria-valuemin="0" aria-valuemax="100"><i></i><s></s></div>
       <p id="ladetext">Kiste wird geöffnet …</p>
+      <div id="ladehilfe" hidden><p>Das dauert ungewöhnlich lange. Mit einfacher Grafik startet das Spiel schneller.</p><button id="l-einfach">Mit einfacher Grafik neu starten</button></div>
     </div>
     <nav id="titelmenue" hidden>
       <button class="haupt" id="b-start">Losspielen</button>
@@ -223,7 +236,6 @@ body.tot #unten,body.tot #hilfe,body.tot #kreuz,body.tot #hinweis,body.tot #touc
   <div id="koerper" hidden></div>
   <div id="lage"></div>
   <div id="kettenzahl" class="b"></div>
-  <div id="meldungen" role="status"></div>
   <div id="unten">
     <div id="artikel"><b></b><span></span></div>
     <div id="leisten"><div id="werkzeug"></div><div id="faecher"></div></div>
@@ -248,12 +260,26 @@ body.tot #unten,body.tot #hilfe,body.tot #kreuz,body.tot #hinweis,body.tot #touc
 <div id="fotoleiste" hidden><span class="klein">Kamera frei bewegen, Bild einrichten:</span><button id="f-zoomm" aria-label="Näher">+</button><button id="f-zoomp" aria-label="Weiter weg">−</button><button id="f-stopp">Zeit anhalten</button><button class="haupt" id="f-klick">Auslösen</button><button class="still" id="f-zu">Beenden</button></div>
 <section id="totenschein" role="dialog" aria-label="Totenschein" hidden><h2>Totenschein</h2><dl id="tsinhalt"></dl><button id="ts-weiter">Noch mal leben</button></section>
 <div id="showtext" class="b" hidden></div><button id="showende" hidden>Show beenden</button>
+<div id="meldungen" role="status"></div>
+
+<section id="panne" class="schirm" role="alertdialog" aria-labelledby="pa-titel" aria-describedby="pa-text" hidden><div class="blatt schmal"><header class="kopf"><h2 id="pa-titel">Das Bild ist weg</h2></header><div class="inhalt"><p id="pa-text"></p><div class="knoepfe"><button class="haupt" id="pa-neu">Mit einfacher Grafik neu starten</button><button id="pa-bericht">Technikbericht kopieren</button></div><p class="klein">Im Bericht stehen nur Browser, Grafikkarte, Ladezeiten und Fehlermeldungen. Er wird nirgendwohin geschickt.</p><textarea id="pa-feld" aria-label="Technikbericht" readonly hidden></textarea></div></div></section>
 
 <script>
-window.__boot={v:0,p:function(v,t){this.v=Math.max(this.v,v);var l=document.getElementById('lunte');l.style.setProperty('--p',(this.v*100).toFixed(1)+'%');l.setAttribute('aria-valuenow',Math.round(this.v*100));if(t)document.getElementById('ladetext').textContent=t},
-fail:function(m){this.dead=1;document.getElementById('lunte').hidden=true;document.getElementById('ladetext').textContent=m}};
-window.addEventListener('error',function(e){if(!window.__ready&&!window.__boot.dead)window.__boot.fail('Da ist etwas schiefgegangen: '+(e.message||'unbekannter Fehler')+'. Lade die Seite bitte neu.')});
-window.addEventListener('unhandledrejection',function(e){if(!window.__ready&&!window.__boot.dead)window.__boot.fail('Da ist etwas schiefgegangen: '+((e.reason&&e.reason.message)||'unbekannter Fehler')+'. Lade die Seite bitte neu.')});
+// Läuft vor allem anderen und auch dann, wenn das Spiel selbst gar nicht startet: Ladebalken, Protokoll, Pannenmeldung, Neustart
+window.__boot={v:0,t0:Date.now(),zuletzt:Date.now(),log:[],
+notiz:function(t){t=String(t).slice(0,400);var L=this.log,l=L[L.length-1];if(l&&l[1]===t){l[2]=(l[2]||1)+1;return}L.push([Date.now()-this.t0,t]);if(L.length>80)L.splice(40,1)},
+p:function(v,t){this.v=Math.max(this.v,v);this.zuletzt=Date.now();var l=document.getElementById('lunte');l.style.setProperty('--p',(this.v*100).toFixed(1)+'%');l.setAttribute('aria-valuenow',Math.round(this.v*100));document.getElementById('ladehilfe').hidden=true;if(t&&t!==this.t){this.t=t;this.notiz(t);document.getElementById('ladetext').textContent=t;if(this.schritt)this.schritt(t)}},
+fail:function(m,art){if(this.dead)return;this.dead=1;this.notiz('Abbruch: '+m);document.getElementById('lunte').hidden=true;document.getElementById('ladehilfe').hidden=true;document.getElementById('ladetext').textContent=m;this.panne('Der Start hat nicht geklappt',m,art)},
+panne:function(titel,text,art){var d=document,b=d.getElementById('pa-neu');d.getElementById('pa-titel').textContent=titel;d.getElementById('pa-text').textContent=text;this.art=art||'einfach';b.textContent=this.art==='einfach'?'Mit einfacher Grafik neu starten':'Noch einmal versuchen';d.getElementById('panne').hidden=false;try{if(d.pointerLockElement)d.exitPointerLock();b.focus()}catch(e){}},
+neu:function(art){if(this.vorher)try{this.vorher()}catch(e){}if(art==='einfach')try{var k='krawumm.settings',s=JSON.parse(localStorage.getItem(k)||'{}')||{};s.q='low';s.qFest=false;s.fassung=2;localStorage.setItem(k,JSON.stringify(s));localStorage.removeItem('krawumm.start')}catch(e){location.hash='einfach'}location.reload()},
+bericht:function(){var z=['Krawumm Technikbericht','Browser: '+navigator.userAgent,'Fenster: '+innerWidth+' x '+innerHeight+', Pixeldichte '+(+devicePixelRatio).toFixed(2)];if(this.mehr)try{z=z.concat(this.mehr())}catch(e){z.push('Bericht unvollständig: '+e.message)}z.push('Ablauf (Millisekunden):');this.log.forEach(function(l){z.push(l[0]+'  '+l[1]+(l[2]?'  ('+l[2]+'-mal)':''))});return z.join('\n')},
+kopiere:function(b){var t=this.bericht(),f=document.getElementById('pa-feld'),alt=b.dataset.t||(b.dataset.t=b.textContent),sag=function(m){b.textContent=m;setTimeout(function(){b.textContent=alt},2500)},nein=function(){f.value=t;f.hidden=false;if(document.getElementById('panne').hidden)window.__boot.panne('Technikbericht','Kopieren ging hier nicht von selbst. Der Text unten ist markiert, kopiere ihn von Hand.','nochmal');f.focus();f.select()};try{navigator.clipboard.writeText(t).then(function(){sag('Kopiert')},nein)}catch(e){nein()}}};
+(function(B){var $=function(i){return document.getElementById(i)},S=function(m){if(!window.__ready&&!B.dead)B.fail('Da ist etwas schiefgegangen: '+(m||'unbekannter Fehler')+'.')};
+['error','warn'].forEach(function(k){var f=console[k];console[k]=function(){try{B.notiz((k==='error'?'Fehler: ':'Warnung: ')+[].map.call(arguments,function(a){return a&&a.message||String(a)}).join(' '))}catch(e){}return f.apply(console,arguments)}});
+addEventListener('error',function(e){if(!e.message&&!e.error)return;B.notiz('Fehler: '+(e.message||e.error)+(e.lineno?' (Zeile '+e.lineno+')':''));S(e.message)});
+addEventListener('unhandledrejection',function(e){var m=e.reason&&e.reason.message||String(e.reason||'');B.notiz('Fehler: '+m);S(m)});
+$('pa-neu').onclick=function(){B.neu(B.art)};$('l-einfach').onclick=function(){B.neu('einfach')};$('pa-bericht').onclick=function(){B.kopiere(this)};
+setInterval(function(){if(!window.__ready&&!B.dead&&!document.hidden&&Date.now()-B.zuletzt>25000)$('ladehilfe').hidden=false},1000)})(window.__boot);
 </script>
 <script type="module">
 // ============================================================
@@ -262,9 +288,10 @@ window.addEventListener('unhandledrejection',function(e){if(!window.__ready&&!wi
 const BOOT = window.__boot;
 let THREE = null;
 for (const url of ['./three.module.min.js']) {
-  try { THREE = await import(url); break; } catch (e) { console.warn('3D-Bibliothek nicht erreichbar:', url, e && e.message); }
+  // Antwortet ein Server gar nicht, kommt nach 15 Sekunden der nächste dran; beim letzten wird gewartet
+  try { THREE = await (/cdnjs|^\.\//.test(url) ? import(url) : Promise.race([import(url), new Promise((_, nein) => setTimeout(() => nein(new Error('keine Antwort')), 15000))])); break; } catch (e) { console.warn('3D-Bibliothek nicht erreichbar:', url, e && e.message); }
 }
-if (!THREE) { BOOT.fail('Die 3D-Bibliothek konnte nicht geladen werden. Prüfe deine Internetverbindung und lade die Seite neu.'); throw new Error('three.js fehlt'); }
+if (!THREE) { BOOT.fail('Die 3D-Bibliothek konnte nicht geladen werden. Prüfe deine Internetverbindung.', 'nochmal'); throw new Error('three.js fehlt'); }
 
 const { Vector3, Quaternion, Matrix4, Color } = THREE;
 const TAU = Math.PI * 2;
@@ -278,7 +305,8 @@ const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random(
 const pick = a => a[Math.random() * a.length | 0];
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 const wrapA = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
-const nextFrame = () => new Promise(r => setTimeout(r, 0));
+// Wartet, bis der Browser wirklich ein Bild gezeigt hat (im Hintergrund höchstens 100 ms)
+const nextFrame = () => new Promise(r => { const z = setTimeout(r, 100); requestAnimationFrame(() => setTimeout(() => { clearTimeout(z); r(); }, 0)); });
 
 // Zufall mit festem Startwert – das Dorf sieht immer gleich aus
 function seeded(a) {
@@ -313,9 +341,26 @@ const QUALITY = {
 const SET = Object.assign({
   q: coarse ? 'low' : 'high', qFest: false, autoRes: true, vol: .8, music: .85, sens: 1, invY: false, fov: 75,
   fassung: 2, time: 'tag', jahr: 'sommer', snow: true, aurora: false, wind: .35, bubbles: true, shake: !calm, flash: !calm, blut: true,
-}, (s => { if (s.fassung !== 2) { delete s.time; delete s.jahr; s.fassung = 2; } return s; })(store.get('settings', {}) || {}));
+}, (s => { if (s.fassung !== 2) { delete s.time; delete s.jahr; s.fassung = 2; } for (const k of ['vol', 'music', 'sens', 'fov', 'wind']) if (!Number.isFinite(s[k])) delete s[k]; return s; })(store.get('settings', {}) || {})); // beschädigte Zahlen fallen auf den Grundwert zurück
 if (!QUALITY[SET.q]) SET.q = 'high'; if (SET.jahr !== 'winter') SET.jahr = 'sommer';
 const saveSet = () => store.set('settings', SET);
+
+// Startwache: Endet ein Start mit einem Absturz, fängt der nächste eine Grafikstufe tiefer an, ganz unten mit der Sparfassung.
+// Als Absturz zählt, wenn die Seite in der ersten Minute verschwindet, ohne sich abzumelden
+const Wache = {
+  n: 0, alt: null, zu: false, start: store.get('start', null),
+  an() {
+    const a = this.start, L = Object.keys(QUALITY); this.start = { q: SET.q, n: 0, zu: 0, s: '', t: Date.now() };
+    if (/einfach/.test(location.hash)) SET.q = 'low';
+    if (a && !a.zu && QUALITY[a.q]) { this.alt = a; this.n = this.start.n = (a.n || 0) + 1; const i = L.indexOf(a.q); if (i > 0) { SET.q = L[Math.min(i - 1, L.indexOf(SET.q))]; SET.qFest = false; } else { SET.q = 'low'; Object.assign(QUALITY.low, { res: .6, dpr: 1, emb: 9, lights: 2, shadow: 512, smokeDiv: 4, snow: 400, dome: 512, wolk: 18, gras: [0, 2.4, 6] }); } saveSet(); BOOT.notiz(`Letzter Start abgebrochen (${a.q}, „${a.s}“), jetzt ${SET.q}`); }
+    BOOT.schritt = s => this.merk(0, s); this.merk(0, 'Anfang');
+    addEventListener('pagehide', () => this.merk(1)); document.addEventListener('visibilitychange', () => this.merk(document.hidden ? 1 : 0));
+  },
+  merk(zu, s) { if (this.zu) return; const o = this.start; o.q = SET.q; o.zu = zu; o.t = Date.now(); if (s) o.s = s; store.set('start', o); },
+  gut() { if (this.zu) return; this.merk(1); this.zu = true; }, // läuft seit einer Minute
+};
+
+Wache.an();
 
 // Spielzustand
 const G = {
@@ -936,10 +981,12 @@ function boxBox(a, b) {
 //  04 Darstellung – HDR-Puffer, Verdeckung, Bloom, Endbild
 // ============================================================
 const canvas = $('#view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' }); } catch (e) { BOOT.fail('Dein Browser stellt gerade keine 3D-Grafik bereit. Meist ist die Hardwarebeschleunigung ausgeschaltet: Schalte sie in den Einstellungen des Browsers ein und starte ihn neu, oder nimm einen anderen Browser.', 'nochmal'); throw e; }
 renderer.autoClear = false; renderer.toneMapping = THREE.NoToneMapping; renderer.setClearColor(0x000000, 0);
 renderer.shadowMap.enabled = false; // Schatten rechnet das Spiel selbst (Datei 06)
-const GPU = (() => { let n = ''; try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); n = String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch (e) { /* unbekannt */ } return { name: n, d3d: /Direct3D|D3D1?[19]/i.test(n) }; })();
+const GPU = (() => { let n = ''; try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); n = String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch (e) { /* unbekannt */ } return { name: n, d3d: /Direct3D|D3D1?[19]/i.test(n), ohne: /SwiftShader|llvmpipe|softpipe|Basic Render|Software/i.test(n), klein: /Intel(?!.*\bArc\b)|Mali|Adreno|PowerVR|Vega|Radeon(\(TM\))? Graphics/i.test(n) }; })();
+// Erster Besuch: ohne echte Grafikkarte (der Prozessor malt selbst) auf der untersten Stufe anfangen, mit eingebauter Grafik auf der mittleren
+if (!store.get('settings', null) && SET.q === 'high' && (GPU.ohne || GPU.klein)) { SET.q = GPU.ohne ? 'low' : 'medium'; G.q = QUALITY[SET.q]; }
 const scene = new THREE.Scene(), sparkScene = new THREE.Scene(), smokeScene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(SET.fov, 1, .06, 2400); camera.rotation.order = 'YXZ'; scene.add(camera);
 
@@ -950,6 +997,9 @@ vec3 h31(float p){vec3 q=fract(vec3(p)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+3
 float vn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float fb2(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn2(p);p=p*2.03+7.3;a*=.5;}return s/.9375;}`;
+// Ungültige Zahlen durch Schwarz ersetzen. Ein einziger solcher Bildpunkt würde sonst vom Weichzeichner über das ganze Bild verteilt
+const GLSL_REIN = `
+vec3 rein(vec3 c){uvec3 b=floatBitsToUint(c)&uvec3(0x7f800000u);return b.x==0x7f800000u||b.y==0x7f800000u||b.z==0x7f800000u?vec3(0.):c;}`;
 
 // Uniforms, die sich mehrere Programme teilen
 const NL = 12; // Lichter für Rauch, Himmel, Wasser
@@ -966,6 +1016,9 @@ const fsMesh = new THREE.Mesh(fsTri); fsMesh.frustumCulled = false; fsScene.add(
 const FSV = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const fsMat = (frag, uniforms, o = {}) => new THREE.ShaderMaterial({ vertexShader: FSV, fragmentShader: 'varying vec2 vUv;' + frag, uniforms, depthTest: false, depthWrite: false, ...o });
 function pass(mat, target, clear = true) { fsMesh.material = mat; renderer.setRenderTarget(target); if (clear) renderer.clear(true, false, false); renderer.render(fsScene, fsCam); }
+
+// Manche Browser (Firefox mit Schutz vor Wiedererkennung, Tor, LibreWolf) liefern beim Zurücklesen von Bildern Zufallszahlen. Einmal an einer einfarbigen Fläche prüfen
+const leseEcht = () => { if (leseEcht.ja === undefined) { const t = mkRT(4, 4, { type: THREE.UnsignedByteType }), b = new Uint8Array(64), alt = renderer.getRenderTarget(); pass(fsMat('void main(){gl_FragColor=vec4(.2,.4,.6,.8);}', {}, { blending: THREE.NoBlending }), t, false); renderer.readRenderTargetPixels(t, 0, 0, 4, 4, b); renderer.setRenderTarget(alt); t.dispose(); leseEcht.ja = b.every((v, i) => Math.abs(v - [51, 102, 153, 204][i % 4]) < 12); if (!leseEcht.ja) BOOT.notiz('Browser verfälscht zurückgelesene Bilder'); } return leseEcht.ja; };
 
 const RT = {};
 const mkRT = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false, ...o });
@@ -984,9 +1037,9 @@ function resize(force) {
   U.uDepth.value = RT.main.depthTexture; U.uRes.value.set(W, H); U.uPx.value = Math.max(1, H / 720); if (U.uSD) U.uSD.value = W / RT.smoke.width;
 }
 
-const mBright = fsMat(`uniform sampler2D tA,tS,tM;uniform vec2 px,uTh;
+const mBright = fsMat(GLSL_REIN + `uniform sampler2D tA,tS,tM;uniform vec2 px,uTh;
   vec3 g(vec2 u){vec4 m=texture2D(tM,u);vec3 a=texture2D(tA,u).rgb;float l=max(a.r,max(a.g,a.b));a*=smoothstep(uTh.x,uTh.y,l);vec3 m2=m.rgb;float k=max(m2.r,max(m2.g,m2.b));m2*=smoothstep(.5,1.8,k);
-    vec3 c=a*(1.-m.a)+m2+texture2D(tS,u).rgb*(1.-.3*m.a);c=clamp(c,vec3(0.),vec3(60.));return c/(1.+.04*max(c.r,max(c.g,c.b)));}
+    vec3 c=a*(1.-m.a)+m2+texture2D(tS,u).rgb*(1.-.3*m.a);c=clamp(rein(c),vec3(0.),vec3(60.));return c/(1.+.04*max(c.r,max(c.g,c.b)));}
   void main(){vec3 c=g(vUv)*.4+(g(vUv+px*vec2(1,1))+g(vUv+px*vec2(-1,1))+g(vUv+px*vec2(1,-1))+g(vUv+px*vec2(-1,-1)))*.15;gl_FragColor=vec4(c,1.);}`,
   { tA: { value: null }, tS: { value: null }, tM: { value: null }, px: { value: new THREE.Vector2() }, uTh: { value: new THREE.Vector2(.55, 1.6) } });
 const mDown = fsMat(`uniform sampler2D tA;uniform vec2 px;
@@ -1013,7 +1066,7 @@ const mAO = fsMat(GLSL_NOISE + `uniform sampler2D tD;uniform vec2 uTan,px;unifor
   { tD: { value: null }, uTan: { value: new THREE.Vector2() }, px: { value: new THREE.Vector2() }, uN: { value: .06 }, uF: { value: 2400 }, uP: { value: 500 }, uR: { value: 1.05 } }, { blending: THREE.NoBlending });
 const mAOB = fsMat(`uniform sampler2D tA;uniform vec2 d;float k(vec4 q){return q.g+q.b/255.;}
   void main(){vec4 c=texture2D(tA,vUv);float z=k(c),s=c.r*.2,w=.2;for(int i=1;i<=5;i++){float g=.2*exp(-float(i*i)*.06);for(int j=-1;j<=1;j+=2){vec4 q=texture2D(tA,vUv+d*float(i*j));float x=g*max(0.,1.-abs(k(q)-z)*(26./(z+.004)));s+=q.r*x;w+=x;}}gl_FragColor=vec4(s/w,c.gb,1.);}`, { tA: { value: null }, d: { value: new THREE.Vector2() } }, { blending: THREE.NoBlending });
-const mFinal = fsMat(GLSL_NOISE + `
+const mFinal = fsMat(GLSL_NOISE + GLSL_REIN + `
   uniform sampler2D tA,tS,tM,tB,tK,tO;uniform float uExpo,uAsp,uTime,uCA,uFlash,uSat,uFade,uAO,uKon;uniform vec4 uShock[4];uniform vec4 uHole;uniform vec3 uTint;uniform vec2 uRes;
   vec3 film(vec3 x){ // Filmkurve nach Uchimura: gerade Mitte, sanfte Lichter, satte Schwärzen
     const float m=.22,l=.4,l0=(1.-m)*l,S0=m+l0,C2=1./(1.-S0);vec3 w0=1.-smoothstep(0.,m,x),w2=step(S0,x),w1=1.-w0-w2;
@@ -1028,7 +1081,7 @@ const mFinal = fsMat(GLSL_NOISE + `
     vec3 c=a*(1.-m.a)+m.rgb+s*(1.-.3*m.a);
     c*=holeC;c+=texture2D(tB,u).rgb*.62;c+=texture2D(tK,u).rgb*vec3(.55,.75,1.)*.5;
     if(uHole.z>0.){vec2 d=(vUv-uHole.xy)*A;float r=length(d)/uHole.z;c+=vec3(1.,.55,.2)*exp(-pow((r-1.12)*9.,2.))*2.6+vec3(.4,.6,1.)*exp(-pow((r-1.3)*3.5,2.))*.35;}
-    c*=uTint*uExpo;
+    c=rein(c)*uTint*uExpo;
     float l=max(c.r,max(c.g,c.b));c+=max(l-1.1,0.)*.045;                  // sehr helles Licht läuft ins Weiße
     c*=1.-r2*.42;c=film(c);
     float g=dot(c,vec3(.25,.6,.15));c=max(mix(vec3(g),c,uSat),0.);
@@ -1076,6 +1129,7 @@ function renderFrame() {
 }
 function tickFx(dt, rdt) {
   FXV.flash = Math.max(0, FXV.flash - rdt * (FXV.flash > .4 ? 2.4 : 1.1)); FXV.ca = damp(FXV.ca, .004, 3, rdt);
+  if (!(FXV.flash >= 0)) FXV.flash = 0; if (!(FXV.load >= 0)) FXV.load = 0; // nie ein ungültiger Wert: er bliebe für immer und machte alles weiß
   for (const h of FXV.shocks) h.r += h.speed * dt; FXV.shocks = FXV.shocks.filter(h => h.r < h.max);
 }
 
@@ -1198,7 +1252,7 @@ const Stoffe = {
       fsMesh.material = this.mats[k]; renderer.setRenderTarget(t); renderer.render(fsScene, fsCam);
       this.mA.uniforms.t.value = t.textures[0]; this.mA.uniforms.k.value = 1 / 64; A.texture.generateMipmaps = Nn.texture.generateMipmaps = letzt; fsMesh.material = this.mA; renderer.setRenderTarget(A, z); renderer.render(fsScene, fsCam);
       this.mN.uniforms.t.value = t.textures[0]; this.mN.uniforms.t2.value = t.textures[1]; this.mN.uniforms.mm.value = s.t * 1000 / N; this.mN.uniforms.n.value = N; fsMesh.material = this.mN; renderer.setRenderTarget(Nn, z); renderer.render(fsScene, fsCam);
-      if (++i % 4 === 0) { if (fort) fort(i / L.length); await nextFrame(); }
+      if (++i % 4 === 0) { if (fort) fort(i / L.length); renderer.setRenderTarget(null); await gpuRuhe(); }
     }
     renderer.setRenderTarget(null); renderer.autoClear = ac; for (const k in this.mats) this.mats[k].dispose(); for (const k in this.tmp) this.tmp[k].dispose(); this.mA.dispose(); this.mN.dispose(); this.mats = this.tmp = this.sc = null; this.fertig = true;
   },
@@ -1530,7 +1584,7 @@ const LM = {
       if (l.kind === 'burst') { const f = Math.max(0, 1 - t / l.life); l.cur = t < 0 ? 0 : l.I * (2.1 * Math.exp(-t / .075) + Math.pow(f, 1.7) * (.9 + .1 * Math.sin(T * 43 + l.sd))); }
       else if (l.kind === 'flash') l.cur = t < 0 ? 0 : l.I * Math.exp(-t / l.tau);
       else l.cur = l.I * (.8 + .13 * Math.sin(T * 31 + l.sd * 5) + .1 * Math.sin(T * 17.3 + l.sd) + .07 * Math.sin(T * 53 + l.sd * 2));
-      const d2 = (l.x - cx) ** 2 + (l.y - cy) ** 2 + (l.z - cz) ** 2, e = l.cur / (d2 + 260); l.w = e; load += e;
+      const d2 = (l.x - cx) ** 2 + (l.y - cy) ** 2 + (l.z - cz) ** 2, e = l.cur / (d2 + 260); if (!(e >= 0)) { l.on = false; l.cur = l.w = 0; continue; } l.w = e; load += e;
       const g = l.cur / (d2 + 5200) * .0026; gl.x += l.c[0] * g; gl.y += l.c[1] * g; gl.z += l.c[2] * g;
     }
     const L = this.list.filter(l => l.cur > .02).sort((a, b) => b.w - a.w);
@@ -1562,8 +1616,8 @@ vec3 luft(vec3 d){vec3 p=vec3(0.,RE+300.,0.);float t=rsi(p,d,RA).y;float m=dot(d
   for(int i=0;i<26;i++){float a=float(i)/26.,c=float(i+1)/26.,x0=a*a*t,x1=c*c*t,ds=x1-x0;vec3 q=p+d*(x0+x1)*.5,r=rho(max(length(q)-RE,0.));o+=r*ds;vec3 T=durch(o-r*ds*.5),s=zurSonne(q);
     L+=T*ds*(s*(bR*r.x*pR+4.0e-6*uTr*r.y*pM)+pow(s,vec3(.35))*(bR*r.x+4.0e-6*uTr*r.y)*.0796*.30);}
   return L;}`;
-const mDome = fsMat(GLSL_NOISE + GLSL_LUFT + `
-  precision highp sampler3D;uniform sampler3D tN;uniform float uK,uW,uNa,uMo,uHi;uniform vec3 uTop,uHor,uMD,uMS; // uMS: mehrfach gestreutes Blau nach Sonnenuntergang
+const mDome = fsMat(GLSL_NOISE + GLSL_REIN + GLSL_LUFT + `
+  precision highp sampler3D;uniform sampler3D tN;uniform int uSt;uniform float uK,uW,uNa,uMo,uHi;uniform vec3 uTop,uHor,uMD,uMS; // uMS: mehrfach gestreutes Blau nach Sonnenuntergang
   float rm(float x,float a,float b,float c,float d){return c+clamp((x-a)/(b-a),0.,1.)*(d-c);}
   float dichte(vec3 p,float h,bool fein){vec2 w=p.xz*.00011;float cv=clamp(uW+(fb2(w*1.1+3.7)-.5)*.95,0.,1.),pr=smoothstep(0.,.10,h)*smoothstep(1.,.25,h);if(cv<.05)return 0.;
     vec4 n=textureLod(tN,p*vec3(.000088,.00016,.000088),0.);float b=max(rm(n.r*pr,1.-cv,1.,0.,1.)*cv-.03,0.)*1.12;if(b<=0.||!fein)return b;vec4 k=textureLod(tN,p*.00062+.37,0.);return clamp(rm(b,(1.-k.g)*.44,1.,0.,1.),0.,1.);}
@@ -1577,13 +1631,22 @@ const mDome = fsMat(GLSL_NOISE + GLSL_LUFT + `
     { // hohe Schleierwolken
       float t=8200./max(d.y,.02);vec2 w=d.xz*t*.00006;w+=.35*vec2(fb2(w*2.),fb2(w*2.+9.));float z=smoothstep(.52,.95,fb2(vec2(w.x*2.2+w.y*.8,w.y*7.)+4.))*smoothstep(.04,.30,d.y)*.34;c=mix(c,c*.5+sl*(.055+.10*hg(m,.75)*6.),z*(uNa>.5?.5:1.));A=z*.6;}
     if(d.y>.022){ // Haufenwolken: Strahl durch die Wolkenschicht, je Schritt fünf Proben zum Licht
-      const float H0=1500.,DH=1650.;float t0=H0/d.y,t1=(H0+DH)/d.y;t0=min(t0,46000.);t1=min(t1,t0+15000.);float st=(t1-t0)/float(WOLK),t=t0+st*ign(gl_FragCoord.xy),T=1.;vec3 am=(uNa>.5?uTop*2.2+uHor*.6:(luft(vec3(0.,1.,0.))*1.5+luft(normalize(vec3(-S.x,.35,-S.z)))*.6)*uK*uHi*1.12+uMS*1.1);
+      const float H0=1500.,DH=1650.;float t0=H0/d.y,t1=(H0+DH)/d.y;t0=min(t0,46000.);t1=min(t1,t0+15000.);float st=(t1-t0)/float(uSt),t=t0+st*ign(gl_FragCoord.xy),T=1.;vec3 am=(uNa>.5?uTop*2.2+uHor*.6:(luft(vec3(0.,1.,0.))*1.5+luft(normalize(vec3(-S.x,.35,-S.z)))*.6)*uK*uHi*1.12+uMS*1.1);
       float P=mix(hg(m,.62),hg(m,-.18),.42)*4.2;vec3 L=vec3(0.);float dist=0.,ww=0.;
-      for(int i=0;i<WOLK;i++){vec3 p=d*t;float h=(p.y-H0)/DH,D=dichte(p,h,true);if(D>.004){float e=0.,a=55.;for(int j=0;j<5;j++){vec3 l=p+S*a;e+=dichte(l,(l.y-H0)/DH,j<2)*a*.9;a*=1.75;}float s=.026,B=max(exp(-e*s*.55),.55*exp(-e*s*.12))*(1.-.62*exp(-D*9.)*(1.-max(m,0.)*.8));
+      for(int i=0;i<uSt;i++){vec3 p=d*t;float h=(p.y-H0)/DH,D=dichte(p,h,true);if(D>.004){float e=0.,a=55.;for(int j=0;j<5;j++){vec3 l=p+S*a;e+=dichte(l,(l.y-H0)/DH,j<2)*a*.9;a*=1.75;}float s=.026,B=max(exp(-e*s*.55),.55*exp(-e*s*.12))*(1.-.62*exp(-D*9.)*(1.-max(m,0.)*.8));
           vec3 li=sl*B*P+am*(.30+.70*h)*(.75+.25*D);float dT=exp(-D*st*s);L+=T*(1.-dT)*li;dist+=T*(1.-dT)*t;ww+=T*(1.-dT);T*=dT;if(T<.02)break;}t+=st;}
       if(ww>.001){float f=exp(-dist/ww/32000.)*smoothstep(.022,.085,d.y);C=L/ww;A=max(A,ww*f);c=mix(c,C,ww*f);}}
-    gl_FragColor=vec4(c,A);}`, { tN: { value: null }, uS: { value: V(0, 1, 0) }, uMD: { value: V(0, 1, 0) }, uMS: { value: V() }, uTr: { value: 1 }, uK: { value: 1 }, uHi: { value: 1 }, uW: { value: .5 }, uNa: { value: 0 }, uMo: { value: 0 }, uTop: { value: V() }, uHor: { value: V() } }, { blending: THREE.NoBlending, defines: { WOLK: 40 } });
+    gl_FragColor=vec4(rein(c),clamp(A,0.,1.));}`, { tN: { value: null }, uSt: { value: 16 }, uS: { value: V(0, 1, 0) }, uMD: { value: V(0, 1, 0) }, uMS: { value: V() }, uTr: { value: 1 }, uK: { value: 1 }, uHi: { value: 1 }, uW: { value: .5 }, uNa: { value: 0 }, uMo: { value: 0 }, uTop: { value: V() }, uHor: { value: V() } }, { blending: THREE.NoBlending });
+// Aus der fertigen Himmelskarte abgelesen (node test/licht.mjs): Sonne, Himmelslicht auf eine waagerechte Fläche, Dunst am Horizont und zur Sonne hin, neun Kugelfunktionen je Farbe.
+// Fest eingetragen, weil manche Browser zum Schutz vor Wiedererkennung verfälschen, was ein Spiel von der Grafikkarte zurückliest. Schon ein Ausreißer machte sonst alles weiß
+const HIMMELSLICHT = {
+  tag:        { sonne: [2.656, 2.371, 1.973], oben: [.2975, .3952, .5887], dunst: [.6627, .8881, .9931], dunstS: [.921, 1.157, 1.25], ku: [.6791, .9022, 1.245, .4566, .6067, .9036, -.1743, -.1739, -.1836, -.1944, -.1991, -.2116, -.1955, -.1991, -.2149, -.1945, -.1953, -.2082, .02641, .08465, .1219, .1863, .19, .1934, .2694, .3225, .3158] },
+  abend:      { sonne: [2.338, 1.577, .8137], oben: [.2423, .2847, .3819], dunst: [.6293, .6995, .6137], dunstS: [2.153, 1.718, 1.146], ku: [.6962, .7498, .8467, .3719, .437, .5862, .03296, .02775, .02364, -.3558, -.2607, -.1754, -.1852, -.145, -.1125, .003236, .006345, .01162, -.1552, -.07315, -.02201, -.103, -.08324, -.06193, .5696, .4851, .3376] },
+  daemmerung: { sonne: [0, 0, 0], oben: [.0884, .08873, .1457], dunst: [.1846, .09461, .08988], dunstS: [.7411, .3117, .1825], ku: [.2174, .1755, .249, .1357, .1362, .2237, -.0065, -.002929, -.002168, -.1051, -.05873, -.05094, -.0328, -.02758, -.03674, -.0009815, -.0005178, -.0001385, .01916, .006574, -.007042, .005351, .002449, .002714, .09209, .02974, -.008589] },
+  nacht:      { sonne: [0, 0, 0], oben: [.007307, .01252, .03144], dunst: [.01274, .02071, .0471], dunstS: [.01675, .02537, .05304], ku: [.01586, .02624, .06279, .01122, .01921, .04827, -.00436, -.005184, -.006933, -.002205, -.002634, -.003565, -.002163, -.002571, -.003443, -.004452, -.005303, -.007113, .003853, .005083, .008199, .003108, .003688, .004918, .003461, .004877, .008542] },
+};
 const Himmel = {
+  auf: null, stand: '', // laufender Auftrag für die große Karte; Tageszeit, die gerade gebacken ist
   rauschen() { // 3D-Rauschen für die Wolken: R weiche Ballen, G feine Zellen
     const N = 64, t = new THREE.WebGL3DRenderTarget(N, N, N, { depthBuffer: false, format: THREE.RGBAFormat, type: THREE.UnsignedByteType }); const x = t.texture; x.minFilter = x.magFilter = THREE.LinearFilter; x.wrapS = x.wrapT = x.wrapR = THREE.RepeatWrapping; x.generateMipmaps = false;
     const m = fsMat(`uniform float z;uint pc(uint v){uint s=v*747796405u+2891336453u;uint w=((s>>((s>>28u)+4u))^s)*277803737u;return (w>>22u)^w;}
@@ -1594,35 +1657,30 @@ const Himmel = {
         float b=clamp((p-(w-1.))/(2.-w),0.,1.);b=mix(b,w,.35);gl_FragColor=vec4(smoothstep(.10,.92,b),k,p,1.);}`, { z: { value: 0 } }, { blending: THREE.NoBlending });
     for (let i = 0; i < N; i++) { m.uniforms.z.value = (i + .5) / N; fsMesh.material = m; renderer.setRenderTarget(t, i); renderer.render(fsScene, fsCam); } renderer.setRenderTarget(null); m.dispose(); mDome.uniforms.tN.value = x;
   },
-  groesse() {
-    const s = G.q.dome; if (this.rt && this.rt.width === s && mDome.defines.WOLK === G.q.wolk) return false; if (this.rt) this.rt.dispose(); this.rt = mkRT(s, s, { minFilter: THREE.LinearMipmapLinearFilter }); LU.tDome.value = this.rt.texture; LU.uDomeL.value = Math.log2(s) - 3.2; mDome.defines.WOLK = G.q.wolk; mDome.needsUpdate = true; return true;
-  },
+  // Sofort eine kleine Karte, die große entsteht danach Kachel für Kachel: So rechnet die Grafikkarte nie lange am Stück
   backen(e, name) {
-    if (!mDome.uniforms.tN.value) this.rauschen(); this.groesse(); const u = mDome.uniforms, a = (90 - e.az) * Math.PI / 180, h = e.h * Math.PI / 180, S = V(Math.cos(h) * Math.cos(a), Math.sin(h), -Math.cos(h) * Math.sin(a)), na = !e.K, tief = e.h < 0;
-    u.uS.value.copy(S); u.uMD.value.copy(na ? S : skyDir); u.uTr.value = e.trueb; u.uK.value = e.K * Math.PI; u.uW.value = e.wolk; u.uHi.value = e.him || 1; u.uMS.value.set(...(e.ms || [0, 0, 0])); u.uNa.value = na ? 1 : 0; u.uMo.value = e.mond || 0; if (na) { u.uTop.value.set(...e.top); u.uHor.value.set(...e.hor); }
-    const s = this.rt.width, n = s > 1024 ? 8 : 4, k = s / n; this.rt.scissorTest = true; for (let i = 0; i < n * n; i++) { this.rt.scissor.set(i % n * k, (i / n | 0) * k, k, k); this.rt.texture.generateMipmaps = i === n * n - 1; fsMesh.material = mDome; renderer.setRenderTarget(this.rt); renderer.render(fsScene, fsCam); } this.rt.scissorTest = false; this.glaetten();
-    this.lesen(e, S, na, tief);
+    const u = mDome.uniforms, s = G.q.dome, a = (90 - e.az) * Math.PI / 180, h = e.h * Math.PI / 180, S = V(Math.cos(h) * Math.cos(a), Math.sin(h), -Math.cos(h) * Math.sin(a)), na = !e.K, tief = e.h < 0; this.licht(e, HIMMELSLICHT[name], S, na, tief);
+    if (this.stand === name && this.rt && this.rt.width === s) return; this.stand = name; // die Jahreszeit ändert nur das Licht vom Boden
+    if (!u.tN.value) this.rauschen(); u.uS.value.copy(S); u.uMD.value.copy(na ? S : skyDir); u.uTr.value = e.trueb; u.uK.value = e.K * Math.PI; u.uW.value = e.wolk; u.uHi.value = e.him || 1; u.uMS.value.set(...(e.ms || [0, 0, 0])); u.uNa.value = na ? 1 : 0; u.uMo.value = e.mond || 0; if (na) { u.uTop.value.set(...e.top); u.uHor.value.set(...e.hor); }
+    const mk = n => mkRT(n, n, { minFilter: THREE.LinearMipmapLinearFilter }); if (!this.klein) this.klein = mk(256); this.kachel(this.klein, 0, 1, 16); this.glaetten(this.klein); this.zeig(this.klein);
+    if (!this.rt || this.rt.width !== s) { if (this.rt) this.rt.dispose(); this.rt = mk(s); } this.auf = { i: 0, n: s > 1024 ? 8 : 4 };
   },
-  glaetten() { // Körnung der Wolkenproben über vier mal vier Punkte mitteln
-    const s = this.rt.width, t = mkRT(s, s), m = this.mG || (this.mG = fsMat('uniform sampler2D t;uniform float p;void main(){gl_FragColor=(texture2D(t,vUv+vec2(-p,-p))+texture2D(t,vUv+vec2(p,-p))+texture2D(t,vUv+vec2(-p,p))+texture2D(t,vUv+vec2(p,p)))*.25;}', { t: { value: null }, p: { value: 0 } }, { blending: THREE.NoBlending }));
-    this.rt.texture.minFilter = THREE.LinearFilter; m.uniforms.p.value = 1 / s; m.uniforms.t.value = this.rt.texture; this.rt.texture.generateMipmaps = false; pass(m, t, false); m.uniforms.t.value = t.texture; m.uniforms.p.value = .5 / s; this.rt.texture.minFilter = THREE.LinearMipmapLinearFilter; this.rt.texture.generateMipmaps = true; pass(m, this.rt, false); t.dispose();
+  kachel(rt, i, n, schritte) { const k = rt.width / n; rt.scissor.set(i % n * k, (i / n | 0) * k, k, k); rt.scissorTest = true; rt.texture.generateMipmaps = i === n * n - 1; mDome.uniforms.uSt.value = schritte; pass(mDome, rt, false); rt.scissorTest = false; },
+  zeig(rt) { LU.tDome.value = rt.texture; LU.uDomeL.value = Math.log2(rt.width) - 3.2; },
+  tick(m = 1) { const a = this.auf; if (!a) return false; const ende = a.n * a.n; for (; m > 0 && a.i < ende; m--) this.kachel(this.rt, a.i++, a.n, G.q.wolk); if (a.i < ende) return true; this.glaetten(this.rt); this.zeig(this.rt); this.auf = null; return false; },
+  ganz() { while (this.tick(4)); },
+  glaetten(rt) { // Körnung der Wolkenproben über vier mal vier Punkte mitteln. Die Karte braucht dafür schon ihre kleinen Stufen, sonst liest die Grafikkarte nur Schwarz
+    const s = rt.width, t = mkRT(s, s), m = this.mG || (this.mG = fsMat('uniform sampler2D t;uniform float p;void main(){gl_FragColor=(texture2D(t,vUv+vec2(-p,-p))+texture2D(t,vUv+vec2(p,-p))+texture2D(t,vUv+vec2(-p,p))+texture2D(t,vUv+vec2(p,p)))*.25;}', { t: { value: null }, p: { value: 0 } }, { blending: THREE.NoBlending }));
+    m.uniforms.p.value = 1 / s; m.uniforms.t.value = rt.texture; pass(m, t, false); m.uniforms.t.value = t.texture; m.uniforms.p.value = .5 / s; rt.texture.generateMipmaps = true; pass(m, rt, false); m.uniforms.t.value = null; t.dispose(); renderer.setRenderTarget(null);
   },
-  // Kugelfunktionen, Dunst- und Bodenfarbe aus der Himmelskarte ablesen
-  lesen(e, S, na, tief) {
-    const W = 32, H = 16; if (!this.rL) { this.rL = new THREE.WebGLRenderTarget(W + 1, H, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.mL = fsMat(GLSL_LUFT + `uniform sampler2D tD;uniform float uL,uK;vec2 domUV(vec3 d){float l=length(d.xz);return d.xz/max(l,1e-5)*(acos(clamp(d.y,0.,1.))*.6366198)*.49+.5;}
-      void main(){vec2 p=floor(vUv*vec2(${W + 1}.,${H}.));vec3 c;if(p.x>${W - .5}){c=zurSonne(vec3(0.,RE+2.,0.))*uK*.31831;}else{float a=(p.x+.5)/${W}.*6.2831853,y=(p.y+.5)/${H}.,r=sqrt(1.-y*y);c=textureLod(tD,domUV(vec3(cos(a)*r,y,sin(a)*r)),uL).rgb;}
-        float m=max(c.r,max(c.g,c.b));float x=m>1e-9?ceil(log2(m)):-40.;gl_FragColor=vec4(sqrt(clamp(c/exp2(x),0.,1.)),(x+64.)/255.);}`, { tD: { value: null }, uL: { value: 5 }, uK: { value: 1 }, uS: { value: V() }, uTr: { value: 1 } }, { blending: THREE.NoBlending }); }
-    const u = this.mL.uniforms; u.tD.value = this.rt.texture; u.uL.value = Math.log2(this.rt.width / 26); u.uK.value = mDome.uniforms.uK.value; u.uS.value.copy(S); u.uTr.value = e.trueb; pass(this.mL, this.rL, false); const b = new Uint8Array((W + 1) * H * 4); renderer.readRenderTargetPixels(this.rL, 0, 0, W + 1, H, b); renderer.setRenderTarget(null);
-    const px = (x, y) => { const i = (y * (W + 1) + x) * 4, f = Math.pow(2, Math.round(b[i + 3]) - 64); return [0, 1, 2].map(j => (b[i + j] / 255) ** 2 * f); };
-    const sun = tief || na ? [0, 0, 0] : px(W, 0), L = Array.from({ length: 9 }, () => [0, 0, 0]), dw = TAU / (W * H), up = [0, 0, 0], hor = [0, 0, 0], horS = [0, 0, 0]; let nh = 0, ns = 0;
-    const put = (c, x, y, z) => { const B = [.282095, .488603 * y, .488603 * z, .488603 * x, 1.092548 * x * y, 1.092548 * y * z, .315392 * (3 * z * z - 1), 1.092548 * x * z, .546274 * (x * x - y * y)]; for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) L[i][j] += c[j] * B[i] * dw; };
-    const sa = Math.atan2(S.z, S.x); for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) { const a = (i + .5) / W * TAU, y = (j + .5) / H, r = Math.sqrt(1 - y * y), c = px(i, j); put(c, Math.cos(a) * r, y, Math.sin(a) * r); for (let k = 0; k < 3; k++) up[k] += c[k] * y * dw / Math.PI; if (j < 2) { const w = Math.max(0, Math.cos(a - sa)) ** 4; if (w > .5) { ns++; for (let k = 0; k < 3; k++) horS[k] += c[k]; } else { nh++; for (let k = 0; k < 3; k++) hor[k] += c[k]; } } }
-    // Mond statt Sonne, wenn sie untergegangen ist
-    const mond = e.mond || 0, dir = tief || na ? (na ? S : V(-.45, .55, -.70).normalize()) : S; skyDir.copy(dir); const E = LU.uSunE.value; if (tief || na) E.set(.60 * mond, .75 * mond, 1 * mond); else E.set(...sun);
-    const alb = SET.jahr === 'winter' ? [.62, .66, .74] : [.115, .125, .070], bo = [0, 1, 2].map(k => alb[k] * (up[k] + [E.x, E.y, E.z][k] * Math.max(0, dir.y) * .75)); LU.uBoden.value.set(...bo);
-    for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) { const a = (i + .5) / W * TAU, y = -(j + .5) / H, r = Math.sqrt(1 - y * y); put(bo, Math.cos(a) * r, y, Math.sin(a) * r); }
+  // Umgebungslicht, Dunst- und Bodenfarbe aus der Tabelle
+  licht(e, w, S, na, tief) {
+    const mond = e.mond || 0, dir = tief || na ? (na ? S : V(-.45, .55, -.70).normalize()) : S; skyDir.copy(dir); const E = LU.uSunE.value; if (tief || na) E.set(.60 * mond, .75 * mond, 1 * mond); else E.set(...w.sonne); // Mond statt Sonne, wenn sie untergegangen ist
+    const alb = SET.jahr === 'winter' ? [.62, .66, .74] : [.115, .125, .070], bo = [0, 1, 2].map(k => alb[k] * (w.oben[k] + [E.x, E.y, E.z][k] * Math.max(0, dir.y) * .75)); LU.uBoden.value.set(...bo);
+    const L = Array.from({ length: 9 }, (_, i) => w.ku.slice(i * 3, i * 3 + 3)), W = 32, H = 16, dw = TAU / (W * H); // untere Halbkugel: Licht, das der Boden zurückwirft
+    for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) { const a = (i + .5) / W * TAU, y = -(j + .5) / H, r = Math.sqrt(1 - y * y), x = Math.cos(a) * r, z = Math.sin(a) * r; [.282095, .488603 * y, .488603 * z, .488603 * x, 1.092548 * x * y, 1.092548 * y * z, .315392 * (3 * z * z - 1), 1.092548 * x * z, .546274 * (x * x - y * y)].forEach((B, q) => { for (let k = 0; k < 3; k++) L[q][k] += bo[k] * B * dw; }); }
     const Y = [.282095, .488603, .488603, .488603, 1.092548, 1.092548, .315392, 1.092548, .546274], A = [1, 2 / 3, 2 / 3, 2 / 3, .25, .25, .25, .25, .25], pl = na ? .006 : 0; LU.uSH.value.forEach((v, i) => v.set(...L[i].map(x => x * Y[i] * A[i]))); LU.uSH.value[0].add(_va.set(pl * .8, pl, pl * 1.7));
-    for (let k = 0; k < 3; k++) { hor[k] /= nh || 1; horS[k] = Math.max(0, horS[k] / (ns || 1) - hor[k]); } if (tief) { const z = LU.uSH.value[0]; [z.x, z.y, z.z].forEach((v, k) => { hor[k] = hor[k] * .4 + v * .6; horS[k] *= .75; }); } U.uFogC.value.setRGB(...hor); LU.uFogS.value.set(...horS); const s0 = LU.uSH.value[0]; U.uAmb.value.set(s0.x * 1.1 + E.x * .30, s0.y * 1.1 + E.y * .30, s0.z * 1.1 + E.z * .30); this.hor = hor; this.sun = sun;
+    const s0 = LU.uSH.value[0], hor = w.dunst.slice(), horS = w.dunstS.map((v, k) => Math.max(0, v - hor[k])); if (tief) [s0.x, s0.y, s0.z].forEach((v, k) => { hor[k] = hor[k] * .4 + v * .6; horS[k] *= .75; }); U.uFogC.value.setRGB(...hor); LU.uFogS.value.set(...horS); U.uAmb.value.set(s0.x * 1.1 + E.x * .30, s0.y * 1.1 + E.y * .30, s0.z * 1.1 + E.z * .30); this.sun = w.sonne;
   },
 };
 const mSky = new THREE.ShaderMaterial({
@@ -1651,7 +1709,7 @@ const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mSky); skyMe
 const envHooks = [];
 function setTime(name) {
   const k = TIMES[name] ? name : 'tag', e = TIMES[k]; SET.time = k; ENV.cur = e; ENV.expo = e.expo * (SET.jahr === 'winter' && e.h > 0 && e.K ? .74 : 1); LU.uLK.value = e.expo / 3.2; ENV.lamp = e.lamp; ENV.blitz = e.blitz; ENV.nacht = !e.K; mBright.uniforms.uTh.value.set(...e.bloom); mFinal.uniforms.uKon.value = e.kon;
-  if (e.h < 0) skyDir.set(-.45, .55, -.70).normalize(); Himmel.backen(e, k); U.uFogD.value = e.fog; U.uSnowA.value = k === 'tag' || k === 'abend' ? .5 : 1; Schatten.neu();
+  Himmel.backen(e, k); U.uFogD.value = e.fog; U.uSnowA.value = k === 'tag' || k === 'abend' ? .5 : 1; Schatten.neu();
   const s = mSky.uniforms, a = (90 - e.az) * Math.PI / 180, h = e.h * Math.PI / 180; s.uSunD.value.set(Math.cos(h) * Math.cos(a), Math.sin(h), -Math.cos(h) * Math.sin(a)); s.uSunC.value.set(...(e.K && e.h > 0 ? Himmel.sun : [0, 0, 0])); s.uStar.value = e.star; s.uMo.value = e.star; s.uAur.value = SET.aurora && e.star ? 1 : 0;
   U.uGlut.value = e.glut; U.uSonE.value.copy(LU.uSunE.value); U.uSonD.value.copy(skyDir); for (const f of envHooks) f(e, k);
 }
@@ -2181,9 +2239,11 @@ const LaubBild = {
     zelle(0, 0, () => laub(3, .50, 27, 42, 80, 98, 10, 36)); zelle(1, 0, () => laub(3, .40, 17, 27, 72, 90, 15, 43, 1)); zelle(3, 0, () => laub(3, .52, 29, 45, 78, 102, 10, 35, 2));
     const nadel = schnee => { const tr = (x, y, a, l, w, t) => { const ex = x + Math.sin(a) * l, ey = y - Math.cos(a) * l; if (t < 2) for (let i = 1; i < l / 15; i++) { const s = i / (l / 15), px = lerp(x, ex, s), py = lerp(y, ey, s); for (const e of [-1, 1]) tr(px, py, a + e * r(.78, 1.0), (t ? .34 : .50) * l * (1 - s) * r(.75, 1.1) + 13, w * .5, t + 1); } g.strokeStyle = '#3a2c1f'; g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(ex, ey); g.stroke(); const n = l / 1.9; for (let i = 0; i < n; i++) { const s = i / n, px = lerp(x, ex, s), py = lerp(y, ey, s), e = i & 1 ? 1 : -1, an = a + e * r(.45, 1.0), nl = r(9, 15); g.strokeStyle = hsl(r(98, 128), r(26, 42), r(12, 25) * (s > .72 ? 1.4 : 1)); g.lineWidth = 1.7; g.beginPath(); g.moveTo(px, py); g.lineTo(px + Math.sin(an) * nl, py - Math.cos(an) * nl); g.stroke(); } if (schnee && t < 2) { g.strokeStyle = 'rgba(226,234,246,.95)'; for (let i = 0; i < l / 13; i++) if (R() < .62) { const s = R(); g.lineWidth = r(5, 12) * (1 - s * .5); g.beginPath(); g.moveTo(lerp(x, ex, s), lerp(y, ey, s)); g.lineTo(lerp(x, ex, Math.min(1, s + .05)) + 1, lerp(y, ey, Math.min(1, s + .05))); g.stroke(); } } }; tr(256, 510, 0, 486, 6, 0); };
     zelle(2, 0, () => nadel(false)); zelle(2, 1, () => nadel(true)); for (const i of [0, 1, 3]) zelle(i, 1, () => zweig(i === 1 ? 5 : 4, .34, i === 1 ? 3.4 : 6, i === 1 ? '#4b3a35' : '#4d4238', true));
-    // Farbe unter die durchsichtigen Stellen ziehen, sonst bekommen Blätter in der Ferne dunkle Ränder
-    const im = g.getImageData(0, 0, W, H), d = im.data; for (let ty = 0; ty < 2; ty++) for (let tx = 0; tx < 4; tx++) { let m = [0, 0, 0], n = 0; for (let y = ty * T; y < ty * T + T; y += 3) for (let x = tx * T; x < tx * T + T; x += 3) { const o = (y * W + x) * 4; if (d[o + 3] > 200) { m[0] += d[o]; m[1] += d[o + 1]; m[2] += d[o + 2]; n++; } } m = m.map(v => v / (n || 1)); for (let y = ty * T; y < ty * T + T; y++) for (let x = tx * T; x < tx * T + T; x++) { const o = (y * W + x) * 4; if (d[o + 3] < 90) { d[o] = m[0]; d[o + 1] = m[1]; d[o + 2] = m[2]; } } }
-    const t = new THREE.DataTexture(new Uint8Array(d.buffer.slice(0)), W, H, THREE.RGBAFormat); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 4; t.needsUpdate = true; this.u.tLaub.value = t; this.u.uAt.value.set(W, H);
+    // Farbe unter die durchsichtigen Stellen ziehen, sonst bekommen Blätter in der Ferne dunkle Ränder: je Zelle die mittlere Farbe aus der Stufe, in der eine Zelle ein einziger Punkt ist.
+    // Das rechnet die Grafikkarte, denn manche Browser verfälschen eine Zeichenfläche beim Zurücklesen
+    const q = new THREE.CanvasTexture(c); q.flipY = false; q.premultiplyAlpha = true; q.generateMipmaps = true; q.minFilter = THREE.LinearMipmapLinearFilter;
+    const t = mkRT(W, H, { type: THREE.UnsignedByteType, colorSpace: THREE.SRGBColorSpace, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, anisotropy: 4 }), m = fsMat(`uniform sampler2D q;void main(){vec4 a=textureLod(q,vUv,0.),m=textureLod(q,(floor(vUv*vec2(4.,2.))+.5)/vec2(4.,2.),${Math.log2(T).toFixed(1)});vec3 c=a.a<.353?m.rgb/max(m.a,.001):a.rgb/a.a;gl_FragColor=vec4(mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c)),a.a);}`, { q: { value: q } }, { blending: THREE.NoBlending });
+    pass(m, t, false); renderer.setRenderTarget(null); m.dispose(); q.dispose(); c.width = c.height = 1; this.u.tLaub.value = t.texture; this.u.uAt.value.set(W, H);
   },
 };
 // ---- Programm für Blattwerk ----
@@ -2743,9 +2803,13 @@ const SHAPES = {
   flocke: () => { const p = []; for (let i = 0; i < 6; i++) { const a = i * TAU / 6, c = Math.cos(a), s = Math.sin(a); for (let k = 1; k < 10; k++) p.push([c * k / 9, s * k / 9]); for (const r of [.45, .72]) for (const e of [-1, 1]) for (let k = 1; k < 4; k++) { const b = a + e * .95; p.push([c * r + Math.cos(b) * k * .085, s * r + Math.sin(b) * k * .085]); } } return p; },
 };
 const textCache = new Map();
+// Ersatz aus 5 mal 7 Punkten je Zeichen (fünf Spalten, unterstes Bit oben), falls der Browser das Auslesen der Schrift verfälscht
+const PUNKTE = { A: '7c1211127c', B: '7f49494936', C: '3e41414122', D: '7f4141413e', E: '7f49494941', F: '7f09090901', G: '3e41415173', H: '7f0808087f', I: '00417f4100', J: '2040413f01', K: '7f08142241', L: '7f40404040', M: '7f021c027f', N: '7f0408107f', O: '3e4141413e', P: '7f09090906', Q: '3e4151215e', R: '7f09192946', S: '2649494932', T: '03017f0103', U: '3f4040403f', V: '1f2040201f', W: '3f4038403f', X: '6314081463', Y: '0304780403', Z: '6159494d43', Ä: '7815141578', Ö: '3845444538', Ü: '3c4140413c', 0: '3e5149453e', 1: '00427f4000', 2: '7249494946', 3: '2141494d33', 4: '1814127f10', 5: '2745454539', 6: '3c4a494931', 7: '4121110907', 8: '3649494936', 9: '464949291e', '!': '00005f0000', '?': '0201590906', '.': '0000606000', ',': '0000503000', '-': '0808080808', '+': '08083e0808', '&': '3649562050', '/': '2010080402', ':': '0000140000' };
+function punktText(str) { const p = [], w = str.length * 50 + 10; [...str].forEach((z, i) => { const g = PUNKTE[z]; if (g) for (let s = 0; s < 5; s++) { const b = parseInt(g.substr(s * 2, 2), 16); for (let k = 0; k < 7; k++) if (b >> k & 1) for (const [u, v] of [[0, 0], [4, 0], [0, 4], [4, 4]]) p.push([(10 + i * 50 + s * 8 + u - w / 2) / 50, (24 - k * 8 - v) / 50]); } }); p.half = Math.max(1, w / 100); return p; }
 function textPoints(str) {
   str = String(str).slice(0, 14).toUpperCase() || 'PROST'; if (textCache.has(str)) return textCache.get(str); const c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true }), F = '800 80px "Barlow Condensed", "Arial Narrow", Arial, sans-serif'; g.font = F; if ('letterSpacing' in g) g.letterSpacing = '6px'; const w = Math.ceil(g.measureText(str).width) + 20; c.width = w; c.height = 100; g.font = F; if ('letterSpacing' in g) g.letterSpacing = '6px'; g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(str, 10, 54);
-  const d = g.getImageData(0, 0, w, 100).data, st = str.length > 8 ? 5 : 4, p = []; for (let y = 0; y < 100; y += st) for (let x = 0; x < w; x += st) if (d[(y * w + x) * 4 + 3] > 130) p.push([(x - w / 2) / 50, (50 - y) / 50]); const m = Math.max(1, w / 100); p.half = m; textCache.set(str, p); return p;
+  const d = g.getImageData(0, 0, w, 100).data, st = str.length > 8 ? 5 : 4; let p = [], rand = 0; for (let x = 0; x < w; x++) rand += d[(99 * w + x) * 4 + 3]; // die unterste Zeile ist immer leer
+  if (rand > w * 4) p = punktText(str); else { for (let y = 0; y < 100; y += st) for (let x = 0; x < w; x += st) if (d[(y * w + x) * 4 + 3] > 130) p.push([(x - w / 2) / 50, (50 - y) / 50]); p.half = Math.max(1, w / 100); } textCache.set(str, p); return p;
 }
 const nextYear = () => { const d = new Date(); return d.getMonth() === 0 && d.getDate() < 15 ? d.getFullYear() : d.getFullYear() + 1; };
 
@@ -3487,10 +3551,10 @@ const BLUTBOGEN = (() => {
   cell(13, () => { for (let k = 0; k < 7; k++) { const y = -104 + k * 16, w = 30 + 14 * Math.sin((k + 1) / 7 * Math.PI); line(-w, y, w, y + 3, 7, 7, .5); } line(-24, 40, 24, 40, 8, 8); line(-28, 60, 28, 60, 9, 9); line(-28, 80, 28, 80, 9, 9); line(-20, 98, 20, 98, 8, 8); for (const s of [-1, 1]) { line(s * 34, -96, s * 24, 10, 4, 4, .4); line(s * 28, 36, s * 24, 100, 4, 4, .4); } }); // Stiefel
   cell(14, () => { dot(0, 36, 44, .8); dot(-16, 54, 30, .6); dot(20, 52, 28, .6); [[-44, -30, 11], [-20, -78, 12], [4, -90, 12], [28, -76, 12]].forEach(([x, y, q], k) => { const bx = -26 + k * 18, by = 2; line(bx, by, lerp(bx, x, .42), lerp(by, y, .42), q, q, .4); line(lerp(bx, x, .56), lerp(by, y, .56), x, y, q, q * .9, .5); }); line(38, 40, 76, 2, 14, 11, .45); for (let k = 0; k < 9; k++) dot(r(-90, 90), r(60, 118), r(3, 6)); }); // Hand
   cell(15, () => { for (let k = 0; k < 15; k++) dot(r(-96, 96), r(-96, 96), r(7, 21)); for (let k = 0; k < 24; k++) dot(r(-112, 112), r(-112, 112), r(3, 6)); }); // Tropfen
-  const im = g.getImageData(0, 0, S, S), d = im.data; for (let i = 0; i < 6; i++) { const H = fleckFeld(r, r(40, 56), .5, 6 + R() * 7 | 0, 34); for (let k = 0; k < C * C; k++) { const o = (((i >> 2) * C + (k / C | 0)) * S + (i % 4) * C + k % C) * 4; d[o] = d[o + 1] = d[o + 2] = H[k] * 255; d[o + 3] = 255; } }
-  for (const i of [6, 7]) for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) { // Lache: Höhenfeld, die Schwelle wandert nach außen
-    const u = x / C * 2 - 1, v = y / C * 2 - 1, w = Math.hypot(u, v) + (fbm(u * 1.9 + i * 7.3 + 9, v * 1.9 + 4, 4) - .5) * .85, h = clamp(1 - w * 1.06, 0, 1) * sstep(.99, .9, Math.max(Math.abs(u), Math.abs(v))), o = (((i >> 2) * C + y) * S + (i % 4) * C + x) * 4; d[o] = d[o + 1] = d[o + 2] = h * 255; d[o + 3] = 255; }
-  g.putImageData(im, 0, 0); return c;
+  const feld = (i, f) => { const im = g.createImageData(C, C), d = im.data; for (let k = 0; k < C * C; k++) { d[k * 4] = d[k * 4 + 1] = d[k * 4 + 2] = f(k % C, k / C | 0) * 255; d[k * 4 + 3] = 255; } g.putImageData(im, (i % 4) * C, (i >> 2) * C); };
+  for (let i = 0; i < 6; i++) { const H = fleckFeld(r, r(40, 56), .5, 6 + R() * 7 | 0, 34); feld(i, (x, y) => H[y * C + x]); }
+  for (const i of [6, 7]) feld(i, (x, y) => { const u = x / C * 2 - 1, v = y / C * 2 - 1, w = Math.hypot(u, v) + (fbm(u * 1.9 + i * 7.3 + 9, v * 1.9 + 4, 4) - .5) * .85; return clamp(1 - w * 1.06, 0, 1) * sstep(.99, .9, Math.max(Math.abs(u), Math.abs(v))); }); // Lache: Höhenfeld, die Schwelle wandert nach außen
+  return c;
 })();
 const blutTex = new THREE.CanvasTexture(BLUTBOGEN); blutTex.generateMipmaps = true; blutTex.minFilter = THREE.LinearMipmapLinearFilter; blutTex.anisotropy = 4;
 const UB = Object.assign({}, U, { uBlutT: { value: blutTex }, uLampT: WU.uLampT, uLampK: WU.uLampK });
@@ -3767,13 +3831,15 @@ const FIG = {
   kopfM: [(B, h) => gKopfF(B, false, h), .0072, .0098, .019], kopfF: [(B, h) => gKopfF(B, true, h), .0070, .0095, .019], kurz: [(B, h) => gHaar(B, 'kurz', h), .0095, .015, .024], lang: [(B, h) => gHaar(B, 'lang', h), .0105, .017, .026], dutt: [(B, h) => gHaar(B, 'dutt', h), .0095, .015, .024], glatze: [(B, h) => gHaar(B, 'glatze', h), .0085, .0125, .020], locken: [(B, h) => gHaar(B, 'locken', h), .0095, .015, .024], kurzH: [(B, h) => gHaar(B, 'kurz', h, 0, 1), .0095, .015, .024], langH: [(B, h) => gHaar(B, 'lang', h, 0, 1), .0105, .017, .026], duttH: [(B, h) => gHaar(B, 'dutt', h, 0, 1), .0095, .015, .024], bart: [(B, h) => gBart(B, h), .0075, .0115, .018],
   kappe: [(B, h) => gKappe(B, 0, h), .0095, .015, .024], stroh: [(B, h) => gStrohhut(B, 0, h), .0105, .016, .025], muetze: [(B, h) => gMuetze(B, 0, h), .0105, .017, .027], dienst: [B => gDienstM(B, 0), 1, 1, 1],
 };
-const figNetz = () => { const B = new MB(); B.tri = true; B.em = 0; return B; }, figMB = new Map(), figG = new Map(); // fertige Netze, von Bewohnern, losen Teilen und dem eigenen Körper gemeinsam benutzt
-function figBau(k, l = 1, w = SET.jahr === 'winter') { const F = FIG[k], id = `${k}|${l}|${w ? 1 : 0}`; let B = figMB.get(id); if (!B) { B = figNetz(); F[0](B, l > 2 ? F[3] * 1.5 : F[1 + l], w); figMB.set(id, B); } return B; }
+const figNetz = () => { const B = new MB(); B.tri = true; B.em = 0; return B; }, figG = new Map(); // fertige Netze, von Bewohnern, losen Teilen und dem eigenen Körper gemeinsam benutzt
 // Teil k um y verschoben einfügen; em ersetzt Kennungen { alt: neu oder [neu, Farbe] }, wo(x, y, z) behält nur Dreiecke, die ganz im Bereich liegen (Maße des Teils)
 function figTeil(B, k, y = 0, em = null, l = 1, w, wo) {
-  const o = figBau(k, clamp(l + (G.q.detail ? 0 : 1), 0, 2), w); for (let t = 0; t < o.E.length; t += 3) { if (wo) { let a = true; for (let j = t * 3; j < t * 3 + 9; j += 3) if (!wo(o.P[j], o.P[j + 1], o.P[j + 2])) a = false; if (!a) continue; } for (let i = t; i < t + 3; i++) { const j = i * 3; let e = o.E[i], c = null; if (em && em[e] !== undefined) { e = em[e]; if (e.length) { c = e[1]; e = e[0]; } } B.P.push(o.P[j], o.P[j + 1] + y, o.P[j + 2]); B.N.push(o.N[j], o.N[j + 1], o.N[j + 2]); B.C.push(o.C[j] * (c ? c[0] : 1), o.C[j + 1] * (c ? c[1] : 1), o.C[j + 2] * (c ? c[2] : 1)); B.Q.push(o.Q[j], o.Q[j + 1], o.Q[j + 2]); B.E.push(e); B.U.push(.992, .992); } } return B;
+  const g = figGeo(k, clamp(l + (G.q.detail ? 0 : 1), 0, 2), w), I = g.index.array, [P, N, C, Q, E] = ['position', 'normal', 'color', 'aT', 'aEm'].map(a => g.attributes[a].array), da = i => { const j = I[i] * 3; return wo(P[j], P[j + 1], P[j + 2]); };
+  for (let t = 0; t < I.length; t += 3) { if (wo && !(da(t) && da(t + 1) && da(t + 2))) continue; for (let i = t; i < t + 3; i++) { const j = I[i] * 3; let e = E[I[i]], c = null; if (em && em[e] !== undefined) { e = em[e]; if (e.length) { c = e[1]; e = e[0]; } } B.P.push(P[j], P[j + 1] + y, P[j + 2]); B.N.push(N[j], N[j + 1], N[j + 2]); B.C.push(C[j] * (c ? c[0] : 1), C[j + 1] * (c ? c[1] : 1), C[j + 2] * (c ? c[2] : 1)); B.Q.push(Q[j], Q[j + 1], Q[j + 2]); B.E.push(e); B.U.push(.992, .992); } } return B;
 }
-function figGeo(k, l = 1, w = SET.jahr === 'winter') { const id = `${k}|${l}|${w ? 1 : 0}`; let g = figG.get(id); if (!g) figG.set(id, g = l > 3 ? grober(figGeo(k, 3, w), /^(kopf|hand|kappe|stroh|muetze)/.test(k) ? .052 : .075) : dicht(figBau(k, l, w))); return g; }
+function figGeo(k, l = 1, w = SET.jahr === 'winter') {
+  const id = `${k}|${l}|${w ? 1 : 0}`; let g = figG.get(id); if (g) return g; if (l > 3) g = grober(figGeo(k, 3, w), /^(kopf|hand|kappe|stroh|muetze)/.test(k) ? .052 : .075); else { const F = FIG[k], B = figNetz(); F[0](B, l > 2 ? F[3] * 1.5 : F[1 + l], w); g = dicht(B); } figG.set(id, g); return g;
+}
 
 // ============================================================
 //  13b Körperteile – Schnittflächen, Knochen, Fleisch als Physikobjekte
@@ -4666,8 +4732,15 @@ const Thumbs = {
   get(id) { // liefert eine Zeichenfläche
     if (this.map.has(id)) return this.map.get(id); const s = SCENES.get(id), d = DEFS.get(s ? s.icon : id); if (!d) return null; if (!this.rt) this.init(); const b = batchOf(d), W = this.rt.width, H = this.rt.height, g = new THREE.Group(), mat = worldMat({ map: b.mat.map || null, studio: this.licht, tint: d.tint || null }); const n = s ? 3 : 1; for (let i = 0; i < n; i++) { const m = new THREE.Mesh(b.geo, mat); m.position.set((i - (n - 1) / 2) * d.half[0] * 2.3, 0, i % 2 ? -d.half[2] : d.half[2] * .4); g.add(m); }
     if (d.wheel) { const w = new THREE.Mesh(batchOf(d, 'wheel').geo, mat); w.position.set(0, d.half[1] * .72, .16); g.add(w); } this.sc.add(g); const h = d.half, r = Math.hypot(h[0] * (s ? 2.7 : 1), h[1], h[2]) * (h[1] > h[0] * 2.4 ? .96 : 1.02), dist = r / Math.sin(13 * Math.PI / 180) * .96; const ro = d.kind === 'rakete' && !s, cy = ro ? h[1] * .56 : 0; this.cam.position.set(-.56, ro ? .22 : .42, 1).normalize().multiplyScalar(ro ? dist * .5 : dist); this.cam.position.y += cy; this.cam.lookAt(0, cy, 0);
-    const old = renderer.getRenderTarget(); renderer.setRenderTarget(this.rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(this.sc, this.cam); const buf = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(this.rt, 0, 0, W, H, buf); renderer.setRenderTarget(old); this.sc.remove(g); lichtMats.splice(lichtMats.indexOf(mat), 1); mat.dispose();
-    const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), im = x.createImageData(W, H); for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) { const a = ((H - 1 - y) * W + i) * 4, o = (y * W + i) * 4, al = buf[a + 3]; for (let j = 0; j < 3; j++) { const v = Math.min(1, buf[a + j] / 255); im.data[o + j] = 255 * (v <= .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055); } im.data[o + 3] = al; } x.putImageData(im, 0, 0); this.map.set(id, c); return c;
+    const old = renderer.getRenderTarget(), echt = leseEcht(), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); renderer.setRenderTarget(this.rt); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(this.sc, this.cam);
+    if (echt) {
+      const buf = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(this.rt, 0, 0, W, H, buf);
+      const im = x.createImageData(W, H); for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) { const a = ((H - 1 - y) * W + i) * 4, o = (y * W + i) * 4, al = buf[a + 3]; for (let j = 0; j < 3; j++) { const v = Math.min(1, buf[a + j] / 255); im.data[o + j] = 255 * (v <= .0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - .055); } im.data[o + 3] = al; } x.putImageData(im, 0, 0);
+    } else { // ohne Zurücklesen: kurz auf die sichtbare Fläche malen und von dort übernehmen, mit Papier als Grund statt durchsichtig
+      const m = this.mP || (this.mP = fsMat('uniform sampler2D t;void main(){vec4 c=texture2D(t,vUv);vec3 v=c.rgb+vec3(1.,.94,.83)*(1.-c.a);gl_FragColor=vec4(mix(v*12.92,1.055*pow(max(v,1e-5),vec3(1./2.4))-.055,step(.0031308,v)),1.);}', { t: { value: null } }, { blending: THREE.NoBlending })); m.uniforms.t.value = this.rt.texture;
+      renderer.setViewport(0, 0, W, H); pass(m, null, false); x.drawImage(canvas, 0, canvas.height - H, W, H, 0, 0, W, H); renderer.setViewport(0, 0, viewW, viewH);
+    }
+    renderer.setRenderTarget(old); this.sc.remove(g); lichtMats.splice(lichtMats.indexOf(mat), 1); mat.dispose(); this.map.set(id, c); return c;
   },
   copy(id) { const s = this.get(id), c = document.createElement('canvas'); if (s) { c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); } return c; },
 };
@@ -4721,7 +4794,7 @@ const refocus = () => { if (document.activeElement && document.activeElement !==
 
 // ---- Fenster ----
 const PAN = ['pause', 'kiste', 'labor', 'optionen', 'steuerung', 'preise', 'speicher', 'fotoschirm']; let stack = [], base = 'menu';
-function open_(id) { if (In.down) primary(false); if (!stack.length) base = G.mode; stack.push(id); G.mode = id === 'kiste' || id === 'labor' ? 'bag' : 'pause'; showPan(); In.keys.clear(); if (document.pointerLockElement) { In.locked = false; document.exitPointerLock(); } if (id === 'kiste') fillShelf(); if (id === 'labor') fillLab(); if (id === 'preise') fillPrizes(); if (id === 'speicher') fillSaves(); if (id === 'optionen') fillOpts(); }
+function open_(id) { if (In.down) primary(false); $('#meldungen').replaceChildren(); if (!stack.length) base = G.mode; stack.push(id); G.mode = id === 'kiste' || id === 'labor' ? 'bag' : 'pause'; showPan(); In.keys.clear(); if (document.pointerLockElement) { In.locked = false; document.exitPointerLock(); } if (id === 'kiste') fillShelf(); if (id === 'labor') fillLab(); if (id === 'preise') fillPrizes(); if (id === 'speicher') fillSaves(); if (id === 'optionen') fillOpts(); }
 function showPan() { const t = stack[stack.length - 1]; for (const p of PAN) $('#' + p).hidden = p !== t; $('#titel').hidden = !(base === 'menu' && !stack.length); $('#hud').hidden = !(G.hud && (G.mode === 'play' || t === 'labor')); $('#totenschein').hidden = !(G.mode === 'play' && ICH.tot && ICH.tot.karte); }
 function back() { stack.pop(); if (stack.length) { const t = stack[stack.length - 1]; G.mode = t === 'kiste' || t === 'labor' ? 'bag' : 'pause'; showPan(); if (t === 'kiste') fillShelf(); return; } G.mode = base; showPan(); if (base === 'play') lock(); }
 function closeAll() { stack = []; G.mode = base; showPan(); if (base === 'play') lock(); }
@@ -4759,7 +4832,7 @@ for (const h of store.get('hotbar', [])) if (/^c\d|^c[a-z]/.test(h) && !DEFS.has
 // ---- Einstellungen ----
 function fillOpts() {
   const row = (t, k) => el('div', { cls: 'zeile' }, el('span', { txt: t }), k), wahl = (v, L, f) => el('div', { cls: 'wahl' }, ...L.map(([k, n]) => el('button', { cls: v === k ? 'an' : '', txt: n, on: { click: () => { f(k); saveSet(); fillOpts(); Snd.ui('click', .15); } } }))), an = [[true, 'An'], [false, 'Aus']], rng = (id, a, b, st, v, f) => el('input', { type: 'range', id: 'opt-' + id, min: a, max: b, step: st, value: v, 'aria-label': id, on: { input: e => { f(+e.target.value); saveSet(); } } }), box = $('#optinhalt'), s = box.scrollTop;
-  box.replaceChildren(row('Grafik', wahl(SET.q, Object.entries(QUALITY).map(([k, q]) => [k, q.name]), v => { SET.qFest = true; Takt.neu(); setQuality(v); })), row('Leistung nachregeln', wahl(SET.autoRes, [[true, 'Automatisch'], [false, 'Aus']], v => { SET.autoRes = v; Takt.neu(); if (!v) { resScale = 1; resize(true); } })), row('Tageszeit', wahl(SET.time, Object.entries(TIMES).map(([k, t]) => [k, t.name]), setTime)), row('Jahreszeit', wahl(SET.jahr, [['sommer', 'Sommer'], ['winter', 'Winter']], setJahr)), ...(SET.jahr === 'winter' ? [row('Schneefall', wahl(SET.snow, an, v => { SET.snow = v; jahrBild(); }))] : []), row('Polarlicht', wahl(SET.aurora, an, v => { SET.aurora = v; setTime(SET.time); })), row('Wind', rng('Wind', 0, 1, .05, SET.wind, v => { SET.wind = v; })), row('Lautstärke', rng('Lautstärke', 0, 1, .05, SET.vol, v => { SET.vol = v; Snd.volume(); })), row('Showmusik', rng('Musik', 0, 1, .05, SET.music, v => { SET.music = v; Snd.volume(); })), row('Mausempfindlichkeit', rng('Maus', .2, 3, .1, SET.sens, v => { SET.sens = v; })), row('Blickfeld', rng('Blickfeld', 60, 105, 1, SET.fov, v => { SET.fov = v; })), row('Maus umkehren', wahl(SET.invY, an, v => { SET.invY = v; })), row('Blut und Verletzungen', wahl(SET.blut !== false, [[true, 'Voll'], [false, 'Aus']], v => { SET.blut = v; if (!v) { Blut.clear(); Teile.clear(); if (!ICH.tot) { ICH.fv = 0; ICH.heil(); vsNeu(); vmPose(); } } })), row('Sprechblasen', wahl(SET.bubbles, an, v => { SET.bubbles = v; })), row('Wackeln bei Explosionen', wahl(SET.shake, an, v => { SET.shake = v; })), row('Helle Blitze', wahl(SET.flash, [[true, 'Voll'], [false, 'Gedämpft']], v => { SET.flash = v; }))); box.scrollTop = s;
+  box.replaceChildren(row('Grafik', wahl(SET.q, Object.entries(QUALITY).map(([k, q]) => [k, q.name]), v => { SET.qFest = true; Takt.neu(); setQuality(v); })), row('Leistung nachregeln', wahl(SET.autoRes, [[true, 'Automatisch'], [false, 'Aus']], v => { SET.autoRes = v; Takt.neu(); if (!v) { resScale = 1; resize(true); } })), row('Tageszeit', wahl(SET.time, Object.entries(TIMES).map(([k, t]) => [k, t.name]), setTime)), row('Jahreszeit', wahl(SET.jahr, [['sommer', 'Sommer'], ['winter', 'Winter']], setJahr)), ...(SET.jahr === 'winter' ? [row('Schneefall', wahl(SET.snow, an, v => { SET.snow = v; jahrBild(); }))] : []), row('Polarlicht', wahl(SET.aurora, an, v => { SET.aurora = v; setTime(SET.time); })), row('Wind', rng('Wind', 0, 1, .05, SET.wind, v => { SET.wind = v; })), row('Lautstärke', rng('Lautstärke', 0, 1, .05, SET.vol, v => { SET.vol = v; Snd.volume(); })), row('Showmusik', rng('Musik', 0, 1, .05, SET.music, v => { SET.music = v; Snd.volume(); })), row('Mausempfindlichkeit', rng('Maus', .2, 3, .1, SET.sens, v => { SET.sens = v; })), row('Blickfeld', rng('Blickfeld', 60, 105, 1, SET.fov, v => { SET.fov = v; })), row('Maus umkehren', wahl(SET.invY, an, v => { SET.invY = v; })), row('Blut und Verletzungen', wahl(SET.blut !== false, [[true, 'Voll'], [false, 'Aus']], v => { SET.blut = v; if (!v) { Blut.clear(); Teile.clear(); if (!ICH.tot) { ICH.fv = 0; ICH.heil(); vsNeu(); vmPose(); } } })), row('Sprechblasen', wahl(SET.bubbles, an, v => { SET.bubbles = v; })), row('Wackeln bei Explosionen', wahl(SET.shake, an, v => { SET.shake = v; })), row('Helle Blitze', wahl(SET.flash, [[true, 'Voll'], [false, 'Gedämpft']], v => { SET.flash = v; })), row('Wenn etwas klemmt', el('div', { cls: 'wahl' }, el('button', { txt: 'Technikbericht kopieren', on: { click: e => BOOT.kopiere(e.currentTarget) } })))); box.scrollTop = s;
 }
 // Sommer oder Winter: Boden, Laub, Marktware und Kleidung wechseln, das Dorf wird neu aufgestellt
 function jahrBild() { const w = SET.jahr === 'winter'; WU.uSchnee.value = w ? 1 : 0; snowMesh.visible = w && SET.snow; for (const h of Houses) for (const m of h.schmuck) m.visible = w; if (Gaerten.blueten) Gaerten.blueten.visible = !w; }
@@ -4789,7 +4862,7 @@ const Photo = { on: false, shot: false, url: null, dl: null };
 function photo(on) { if (on === Photo.on) return; Photo.on = on; $('#fotoleiste').hidden = !on; if (on) { stack = []; base = G.mode = 'play'; showPan(); G.hud = false; Photo.fly = PL.fly; PL.fly = true; $('#hud').hidden = true; document.body.classList.add('drag'); if (document.pointerLockElement) { In.locked = false; document.exitPointerLock(); } Photo.mode = In.mode; if (In.mode === 'lock') In.mode = 'drag'; T_.cur = 'greif'; } else { G.hud = true; PL.fly = Photo.fly; SET.fov = store.get('settings', SET).fov || 75; if (G.scaleGoal === 0) freeze(false); if (Photo.mode === 'lock') In.mode = 'lock'; $('#hud').hidden = false; setTool('bauen', true); if (G.mode === 'play') lock(); } }
 function freeze(on) { G.scaleGoal = on ? 0 : G.slow ? .2 : 1; if (on) G.scale = 0; $('#f-stopp').textContent = on ? 'Zeit laufen lassen' : 'Zeit anhalten'; }
 click('#f-stopp', () => freeze(G.scaleGoal !== 0)); click('#f-zoomm', () => { SET.fov = Math.max(18, SET.fov - 8); }); click('#f-zoomp', () => { SET.fov = Math.min(110, SET.fov + 8); }); click('#f-zu', () => photo(false)); click('#f-klick', () => { Photo.shot = true; Snd.ui('click', .6); });
-function snap() { Photo.shot = false; try { canvas.toBlob(b => { if (!b) return; Photo.blob = b; if (Photo.url) URL.revokeObjectURL(Photo.url); Photo.url = URL.createObjectURL(b); $('#fotobild').src = Photo.url; const k = $('#fotoschirm'); k.hidden = false; award('foto'); }, 'image/jpeg', .93); } catch (e) { ui.toast('Das Foto ließ sich nicht erstellen.'); } }
+function snap() { Photo.shot = false; try { canvas.toBlob(b => { if (!b) return; Photo.blob = b; if (Photo.url) URL.revokeObjectURL(Photo.url); Photo.url = URL.createObjectURL(b); $('#fotobild').src = Photo.url; const k = $('#fotoschirm'); k.hidden = false; $('#meldungen').replaceChildren(); award('foto'); if (!leseEcht()) ui.toast('Dein Browser verfälscht gespeicherte Bilder, um dich vor Wiedererkennung zu schützen. Erlaube dieser Seite in der Adresszeile den Zugriff auf Canvas-Daten, dann klappt das Foto.', 9); }, 'image/jpeg', .93); } catch (e) { ui.toast('Das Foto ließ sich nicht erstellen.'); } }
 async function initDownloads() { try { const d = window.claude && window.claude.use && await window.claude.use('downloads'); if (d) { Photo.dl = d; $('#f-sichern').hidden = false; } } catch (e) { /* ohne Knopf */ } }
 click('#f-sichern', async () => { try { await Photo.dl.save({ filename: 'krawumm.jpg', data: Photo.blob }); } catch (e) { ui.toast('Speichern wurde abgebrochen.'); } });
 
@@ -4919,6 +4992,60 @@ click('#showende', () => Show.stop());
 document.addEventListener('pointerdown', () => { if (Show.on) $('#showende').style.opacity = 1; });
 
 // ============================================================
+//  16-t Technik – Übersetzen mit Fortschritt, Selbsttest des Bildes,
+//  Grafikabsturz und Technikbericht
+// ============================================================
+// Wartet, bis die Grafikkarte alles bisher Verlangte erledigt hat. So stauen sich beim Laden keine Aufträge an:
+// Rechnet eine schwache Karte zu lange am Stück, bricht der Browser das Bild sonst ganz ab
+async function gpuRuhe(ms = 5000) {
+  const g = renderer.getContext(); let f = null; try { f = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); } catch (e) { /* dann ohne */ }
+  const t = performance.now(); do await nextFrame(); while (f && !Technik.weg && performance.now() - t < ms && g.getSyncParameter(f, g.SYNC_STATUS) !== g.SIGNALED); if (f) g.deleteSync(f); return performance.now() - t;
+}
+const Technik = {
+  weg: false, n: 0, k: 0, wann: 0, gut: 0, leer: 0, farbe: '', c: null, x: null, // n Bilder, k Prüfungen, gut und leer: Ergebnisse in Folge
+  an() {
+    canvas.addEventListener('webglcontextlost', e => {
+      e.preventDefault(); if (this.weg) return; this.weg = true; BOOT.notiz('Grafik abgestürzt'); Wache.merk(0, 'Grafik abgestürzt'); Wache.zu = true; if (Snd.ctx) try { Snd.ctx.suspend(); } catch (x) { /* egal */ }
+      BOOT.panne('Die Grafik ist abgestürzt', `Der Browser hat die 3D-Grafik abgebrochen, meist weil der Grafikspeicher voll ist oder ein Treiber hängt. ${startGame.done ? 'Dein Aufbau ist gesichert. ' : ''}Mit einfacher Grafik geht es weiter.`, 'einfach');
+    });
+    BOOT.vorher = () => { Wache.gut(); if (startGame.done || restored) sessionStorage.setItem('krawumm.rest', JSON.stringify(weltStand())); };
+    BOOT.mehr = () => this.bericht();
+  },
+  // Alle Programme auf einmal in Auftrag geben und warten, bis sie fertig sind; der Ladebalken läuft dabei weiter
+  async uebersetzen(fort, ms = 60000) {
+    renderer.setRenderTarget(RT.main); for (const S of [scene, smokeScene, sparkScene]) renderer.compile(S, camera); const o = fsMesh.material; for (const m of [mBright, mDown, mUp, mStreak, mFinal, mAO, mAOB]) { fsMesh.material = m; renderer.compile(fsScene, fsCam); }
+    renderer.setRenderTarget(null); fsMesh.material = mGlatt; renderer.compile(fsScene, fsCam); fsMesh.material = o; renderer.getContext().flush();
+    const t = performance.now(); for (;;) { const P = renderer.info.programs, n = P.filter(p => p.isReady()).length; fort(n / P.length); if (n === P.length || this.weg || performance.now() - t > ms) { BOOT.notiz(`${n} von ${P.length} Programmen übersetzt`); return; } await nextFrame(); }
+  },
+  // Kann diese Grafikkarte ein Programm nicht übersetzen, würde es bei jedem Bild neu versucht und alles stünde still. Dann lieber ohne dieses Teil weiterspielen
+  kaputte() {
+    const schlecht = m => { const p = renderer.properties.get(m).currentProgram; return !!(p && p.diagnostics && !p.diagnostics.runnable); };
+    for (const S of [scene, sparkScene, smokeScene]) S.traverse(o => { for (const m of [].concat(o.material || [])) if (m.visible && schlecht(m)) { m.visible = false; BOOT.notiz('Abgeschaltet: ' + (o.name || m.name || Object.keys(m.defines || {}).join(' ') || o.type)); } });
+  },
+  // Das fertige Bild stark verkleinert auslesen. Kleinster und größter Helligkeitswert, null wenn der Browser das Auslesen verfälscht
+  probe() {
+    if (!this.c) { this.c = el('canvas', { width: 32, height: 18 }); this.x = this.c.getContext('2d', { willReadFrequently: true }); } const x = this.x; if (!x) return null;
+    x.fillStyle = 'rgb(200,100,50)'; x.fillRect(0, 0, 32, 18); let d = x.getImageData(0, 0, 2, 2).data; if (Math.abs(d[0] - 200) + Math.abs(d[1] - 100) + Math.abs(d[2] - 50) > 12) return null;
+    x.drawImage(canvas, 0, 0, 32, 18); d = x.getImageData(0, 0, 32, 18).data; let a = 255, b = 0; for (let i = 0; i < d.length; i += 4) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; if (v < a) a = v; if (v > b) b = v; } return [a, b];
+  },
+  // Direkt nach dem Zeichnen, anfangs jede Sekunde: Ist wirklich etwas zu sehen? Bleibt das Titelbild einfarbig oder fast weiß, geht es mit einfacher Grafik weiter
+  tick() {
+    const t = performance.now(); if (++this.n < 3 || t < this.wann || document.hidden) return; const neu = ++this.k <= 20; this.wann = t + (neu ? 1000 : 15000); this.kaputte(); if (!neu) return;
+    const e = renderer.getContext().getError(); if (e) BOOT.notiz('Grafikfehler ' + e); if (this.gut > 2 || G.mode !== 'menu') return;
+    const p = this.probe(); if (!p) { this.gut = 9; this.farbe = 'nicht prüfbar'; return; } this.farbe = `${p[0] | 0} bis ${p[1] | 0}`; if (p[1] - p[0] > 8 && p[0] < 215) { this.leer = 0; this.gut++; return; }
+    BOOT.notiz('Bild ist einfarbig oder überstrahlt: ' + this.farbe); this.gut = 0; if (++this.leer < 2) return; this.leer = 0; if (SET.q !== 'low') { setQuality('low'); return; }
+    this.gut = 9; BOOT.panne('Das Bild bleibt leer', 'Dein Browser zeigt von der 3D-Grafik nichts an. Oft hilft es, den Browser oder den Grafiktreiber zu aktualisieren oder einen anderen Browser zu nehmen. Wenn nicht, schick den Technikbericht mit.', 'einfach');
+  },
+  bericht() {
+    const g = renderer.getContext(), P = k => g.getParameter(g[k]), m = performance.memory, I = renderer.info, a = Wache.alt;
+    return [`Grafik: ${GPU.name}`, `Grenzen: Textur ${P('MAX_TEXTURE_SIZE')}, Einheiten ${P('MAX_TEXTURE_IMAGE_UNITS')}/${P('MAX_COMBINED_TEXTURE_IMAGE_UNITS')}, Proben ${P('MAX_SAMPLES')}, Übergaben ${P('MAX_VARYING_VECTORS')}, Werte ${P('MAX_FRAGMENT_UNIFORM_VECTORS')}`, `Stufe: ${SET.q}, Bild ${viewW} x ${viewH}, Faktor ${resScale.toFixed(2)}, ${SET.time}, ${SET.jahr}`,
+      `Bilder je Sekunde: ${perf.fps.toFixed(0)}, Rechenzeit ${perf.cpu.toFixed(1)} ms, Zeichenaufrufe ${I.render.calls}, Programme ${I.programs.length}, Texturen ${I.memory.textures}`, `Helligkeit im Bild: ${this.farbe || 'nicht geprüft'}`, ...(m ? [`Speicher: ${Math.round(m.usedJSHeapSize / 1048576)} von ${Math.round(m.jsHeapSizeLimit / 1048576)} MB`] : []), ...(a ? [`Vorheriger Start abgebrochen: ${a.q}, „${a.s}“, ${Wache.n}-mal`] : [])];
+  },
+};
+// Aufbau und Standort für einen Neustart der Seite
+const weltStand = () => ({ world: saveWorld(), pl: { x: PL.x, y: PL.y, z: PL.z, yaw: PL.yaw, pitch: PL.pitch } });
+
+// ============================================================
 //  17 Start und Hauptschleife
 // ============================================================
 const Menu = { // Titelbild: das Dorf feuert von allein, die Kamera kreist langsam
@@ -4967,19 +5094,23 @@ const Takt = {
   },
 };
 function frame(now) {
-  requestAnimationFrame(frame); const rdt = clamp((now - last) / 1000, .001, .25); last = now; const a = performance.now(); step(rdt); renderFrame(); if (Photo.shot) snap(); perf.cpu = lerp(perf.cpu, performance.now() - a, .05); fpsT += rdt; fpsN++; if (fpsT > .5) { perf.fps = fpsN / fpsT; fpsT = fpsN = 0; }
+  if (Technik.weg) return; requestAnimationFrame(frame); const rdt = clamp((now - last) / 1000, .001, .25); last = now; const a = performance.now(); Himmel.tick(); step(rdt); renderFrame(); Technik.tick(); if (Photo.shot) snap(); perf.cpu = lerp(perf.cpu, performance.now() - a, .05); fpsT += rdt; fpsN++; if (fpsT > .5) { perf.fps = fpsN / fpsT; fpsT = fpsN = 0; }
   if (SET.autoRes && !document.hidden) Takt.tick(rdt);
 }
 
 async function boot() {
   const p = (v, t) => BOOT.p(v, t), W = async (v, t) => { p(v, t); await nextFrame(); }; await W(.12, 'Etiketten werden gedruckt …'); try { await Promise.race([Promise.all([document.fonts.load('40px Bungee'), document.fonts.load('800 40px "Barlow Condensed"'), document.fonts.load('600 20px Barlow')]), new Promise(r => setTimeout(r, 2500))]); } catch (e) { /* Ersatzschrift */ }
-  if (calm) SET.shake = false; resize(true); Stoffe.init(); await Stoffe.backen(v => p(.12 + v * .08, 'Putz, Holz und Rasen werden gemischt …')); LampMap.init(); Scorch.init(); await W(.2, 'Berge werden aufgeschüttet …'); buildMask(); buildPools(); buildSnow(); buildTerrain(); await W(.32, SET.jahr === 'winter' ? 'See friert fast zu …' : 'See wird eingelassen …'); Water.init(); Win.init(); Trees.build(); Debris.init(); await W(.42, 'Dorf wird eingerichtet …'); buildVillage(); Maske.fertig(); await W(.56, SET.jahr === 'winter' ? 'Bewohner ziehen Jacken an …' : 'Rasen wird gemäht …'); LM.build(); Gras.build(); Water.quality(); Ropes.init(); placeProps(); Linse.init(); npcInit(); Bubbles.init(); jahrBild(); setTime(SET.time);
-  await buildSounds(v => p(.58 + v * .28, 'Schwarzpulver wird gemischt …')); await W(.88, 'Kiste wird einsortiert …'); vmInit(); buildHud(); ghostFor(T_.item); vmSwitch(); ui.touch(coarse); if (!coarse) In.mode = 'lock'; for (let i = 0; i < 3; i++) step(1 / 60); await W(.93, 'Lunte wird gelegt …'); if (renderer.compileAsync) { try { await Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 6000))]); } catch (e) { /* wird beim ersten Bild übersetzt */ } } camera.updateMatrixWorld(); renderFrame(); await W(1, 'Fertig.');
-  addEventListener('resize', () => { resize(); ui.joy(); }); $('#laden').hidden = true; $('#titelmenue').hidden = false; window.__ready = true; G.mode = 'menu'; base = 'menu'; initDownloads(); last = performance.now(); requestAnimationFrame(frame);
+  Technik.an(); if (calm) SET.shake = false; resize(true); Stoffe.init(); await Stoffe.backen(v => p(.12 + v * .08, 'Putz, Holz und Rasen werden gemischt …')); LampMap.init(); Scorch.init(); await W(.2, 'Berge werden aufgeschüttet …'); buildMask(); buildPools(); buildSnow(); buildTerrain(); await W(.32, SET.jahr === 'winter' ? 'See friert fast zu …' : 'See wird eingelassen …'); Water.init(); Win.init(); Trees.build(); Debris.init(); await W(.42, 'Dorf wird eingerichtet …'); buildVillage(); Maske.fertig(); await W(.56, SET.jahr === 'winter' ? 'Bewohner ziehen Jacken an …' : 'Rasen wird gemäht …'); LM.build(); Gras.build(); Water.quality(); Ropes.init(); placeProps(); Linse.init(); npcInit(); Bubbles.init(); jahrBild(); setTime(SET.time);
+  await buildSounds(v => p(.58 + v * .28, 'Schwarzpulver wird gemischt …')); await W(.88, 'Kiste wird einsortiert …'); vmInit(); buildHud(); ghostFor(T_.item); vmSwitch(); ui.touch(coarse); if (!coarse) In.mode = 'lock'; for (let i = 0; i < 3; i++) step(1 / 60); await W(.9, 'Lunte wird gelegt …'); await Technik.uebersetzen(v => p(.9 + v * .08, 'Lunte wird gelegt …')); camera.updateMatrixWorld(); renderFrame(); await gpuRuhe(); if (Technik.weg) return; await W(1, 'Fertig.');
+  addEventListener('resize', () => { resize(); ui.joy(); }); $('#laden').hidden = true; $('#titelmenue').hidden = false; window.__ready = true; G.mode = 'menu'; base = 'menu'; initDownloads(); last = performance.now(); requestAnimationFrame(frame); setTimeout(() => Wache.gut(), 60000);
+  if (Wache.n) ui.toast(`Der letzte Start ist abgebrochen. Deshalb läuft das Spiel jetzt mit der Grafik „${G.q.name}“. Ändern kannst du das in den Einstellungen.`, 9); else if (GPU.ohne) ui.toast('Dein Browser malt gerade ohne Grafikkarte, das ruckelt. Schalte in seinen Einstellungen die Hardwarebeschleunigung ein.', 9);
 }
-// Nach einer Aktualisierung der Seite geht es mit demselben Aufbau weiter
-function start(data) { boot().then(() => { if (data && data.world && data.world.ents) { try { if (loadWorld(data.world)) { restored = true; startGame.done = true; if (data.pl) Object.assign(PL, data.pl); ui.toast('Neue Version geladen, dein Aufbau ist noch da.'); } } catch (e) { /* frisch starten */ } } }).catch(e => { console.error(e); BOOT.fail('Dein Browser konnte die 3D-Welt nicht aufbauen: ' + (e && e.message || 'unbekannter Fehler')); }); }
-const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => startGame.done || restored ? { world: saveWorld(), pl: { x: PL.x, y: PL.y, z: PL.z, yaw: PL.yaw, pitch: PL.pitch } } : {});
+// Nach einer Aktualisierung der Seite oder einem Neustart wegen der Grafik geht es mit demselben Aufbau weiter
+function start(data) {
+  let rest = null; try { rest = JSON.parse(sessionStorage.getItem('krawumm.rest')); sessionStorage.removeItem('krawumm.rest'); } catch (e) { /* nichts gesichert */ } const d = data && data.world ? data : rest;
+  boot().then(() => { if (d && d.world && d.world.ents) try { if (loadWorld(d.world)) { restored = true; startGame.done = true; const q = d.pl; if (q && [q.x, q.y, q.z, q.yaw, q.pitch].every(Number.isFinite)) Object.assign(PL, q); ui.toast(d === rest ? 'Dein Aufbau ist noch da.' : 'Neue Version geladen, dein Aufbau ist noch da.'); } } catch (e) { /* frisch starten */ } }).catch(e => { console.error(e); BOOT.fail('Dein Browser konnte die 3D-Welt nicht aufbauen: ' + (e && e.message || 'unbekannter Fehler') + '.'); });
+}
+const hot = window.claude && window.claude.hot; if (hot && hot.snapshot) hot.snapshot(() => startGame.done || restored ? weltStand() : {});
 if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 </script>
 </body>
