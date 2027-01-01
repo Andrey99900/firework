@@ -75,7 +75,7 @@ const STOFFE = {
   // --- Untergrund, doppelt so fein ---
   asphalt: { t: 2.4, b: 1, f: `vec2 m;ivec2 id;vec3 v=vo(u*210.,ivec2(210),.95,1,m,id),w=vo(u*96.+.4,ivec2(96),1.,6);float a=ss(.03,.24,v.y),n=fb(u,5,4,.5,3),R=v.z,big=ss(.05,.22,w.y)*step(.72,w.z);
     vec3 st=mix(vec3(.060,.060,.062),vec3(.185,.180,.170),R*R);st=mix(st,vec3(.20,.165,.135),step(.93,R));c=mix(vec3(.034,.034,.036),st,a*.80);c=mix(c,vec3(.15,.148,.142)*(.75+.5*w.z),big*.55);c*=1.+.20*n;h=a*1.5*(.55+.6*R)+big*.7+1.5*n;r=.90-.12*a*R;` },
-  pflaster: { t: 2.6, b: 1, f: `vec2 q=u*20.;q.x+=.42*sin(6.2831853*u.y*5.)*.9;vec2 m;ivec2 id;vec3 v=vo(q,ivec2(20),.52,2,m,id);float n=fb(u,46,4,.55,3),g=fb(u,190,2,.6,5),e=v.y-.055+.035*n,s=ss(0.,.055,e),d=1.-sq(1.-ss(0.,.34,e));vec3 R=h3(id,9);
+  pflaster: { t: 2.6, b: 1, auch: 1, f: `vec2 q=u*20.;q.x+=.42*sin(6.2831853*u.y*5.)*.9;vec2 m;ivec2 id;vec3 v=vo(q,ivec2(20),.52,2,m,id);float n=fb(u,46,4,.55,3),g=fb(u,190,2,.6,5),e=v.y-.055+.035*n,s=ss(0.,.055,e),d=1.-sq(1.-ss(0.,.34,e));vec3 R=h3(id,9);
     vec3 st=mix(vec3(.205,.200,.198),vec3(.300,.285,.262),R.x);st=mix(st,vec3(.235,.180,.150),step(.86,R.y));st=mix(st,vec3(.110,.112,.120),step(.88,R.z));st*=.92+.42*n+.35*g;float mo=ss(.02,.45,fb(u,5,4,.55,12));vec3 fu=mix(vec3(.105,.088,.066),vec3(.052,.078,.026),mo)*(1.+.5*g);
     c=mix(fu,st,s);h=s*(4.+13.*d+1.4*n+(R.x-.5)*4.)+(1.-s)*(1.2+1.4*g+2.*mo);r=mix(.96,.74+.12*n,s);` },
   platten: { t: 2, weit: 1, b: 1, auch: 1, f: `vec2 p=u*4.;float row=floor(p.y);p.x+=.5*mod(row,2.);ivec2 id=ivec2(md(int(floor(p.x)),4),int(row));vec2 f=fract(p)-.5;float e=min(.5-abs(f.x),.5-abs(f.y))*500.-3.4+.9*fb(u,40,2,.5,1),m=ss(0.,1.6,e),ed=ss(0.,8.,e),n=fb(u,5,5,.55,3),g=fb(u,170,2,.6,5);vec3 R=h3(id,4),v=vo(u*230.,ivec2(230),1.,8);

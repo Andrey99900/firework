@@ -5,6 +5,7 @@ const canvas = $('#view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
 renderer.autoClear = false; renderer.toneMapping = THREE.NoToneMapping; renderer.setClearColor(0x000000, 0);
 renderer.shadowMap.enabled = false; // Schatten rechnet das Spiel selbst (Datei 06)
+const GPU = (() => { let n = ''; try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); n = String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch (e) { /* unbekannt */ } return { name: n, d3d: /Direct3D|D3D1?[19]/i.test(n) }; })();
 const scene = new THREE.Scene(), sparkScene = new THREE.Scene(), smokeScene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(SET.fov, 1, .06, 2400); camera.rotation.order = 'YXZ'; scene.add(camera);
 

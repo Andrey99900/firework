@@ -126,7 +126,7 @@ let mbZ = 1; const mbR = () => { mbZ = Math.imul(mbZ, 1103515245) + 12345 | 0; r
 let mbGrob = false; // baut Gegenstände vereinfacht: scharfe Kanten, weniger Ecken an Rundungen. Für die Ferne und die Schatten
 class MB {
   constructor(fase = .007) { this.P = []; this.N = []; this.C = []; this.E = []; this.U = []; this.Q = []; this.T = null; this.fase = mbGrob ? 0 : fase; this.tri = false; this.st('glatt'); this.auto = true; } // T: Etikettbereich [u0, v0, u1, v1], sonst weißer Texturpunkt
-  st(name, art = 0, o = {}) { const s = STOFFE[name]; this.M = STOFF_NR[name] + art * .25; this.k = 1 / (s.t * (o.k || 1)); this.kr = 1 / (o.k || 1); this.weit = o.weit === undefined ? !!s.weit : o.weit; this.faser = !!s.faser; this.quer = !!o.quer; this.auto = false; return this; }
+  st(name, art = 0, o = {}) { const s = STOFFE[name]; this.M = STOFF_NR[name] + art * .25; if (!(this.M >= 0)) throw new Error('Unbekannter Stoff: ' + name); this.k = 1 / (s.t * (o.k || 1)); this.kr = 1 / (o.k || 1); this.weit = o.weit === undefined ? !!s.weit : o.weit; this.faser = !!s.faser; this.quer = !!o.quer; this.auto = false; return this; }
   add(g, col, m, em = 0, sh = null) {
     if (this.auto) { const a = this.T ? 'karton' : AUTOST[col]; if (a) { this.st(...[].concat(a)); this.add(g, col, m, em, sh); this.st('glatt'); this.auto = true; return this; } } // ohne ausdrückliche Wahl: Stoff nach Farbe
     const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, ix = g.index, cnt = ix ? ix.count : p.count, c = Array.isArray(col) ? col : lin(col), e = m.elements, k = this.k, M = this.M;

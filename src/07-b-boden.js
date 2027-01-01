@@ -212,7 +212,7 @@ const Gras = {
     for (let i = 0; i < 4; i++) { const h = FXV.shocks[i], o = this.uD.value[i]; if (h && h.y < 25) o.set(h.x, h.z, h.r, 1 - h.r / h.max); else o.w = 0; }
   },
 };
-const GRAS_V = GLSL_NOISE + GLSL_LICHT + GLSL_BODEN + `
+const GRAS_V = GLSL_NOISE + '\n#define ECKPUNKT\n' + GLSL_LICHT + GLSL_BODEN + `
 uniform vec4 uG,uD[4];uniform vec2 uB,uM;uniform vec3 uWind;uniform sampler2D uMaskT,uScorchT,uKratT;uniform float uSchnee;varying vec3 vWP,vN,vC;varying float vS,vT;
 void main(){
   gl_Position=vec4(2.,2.,2.,1.);vWP=vN=vC=vec3(0.);vS=1.;vT=0.;

@@ -18,7 +18,14 @@ float lum(vec3 c){return dot(c,vec3(.25,.65,.10));}
 vec2 domUV(vec3 d){float l=length(d.xz);return d.xz/max(l,1e-5)*(acos(clamp(d.y,0.,1.))*.6366198)*.49+.5;}
 vec3 himmel(vec3 r,float ro){vec3 s=textureLod(tDome,domUV(r),ro*uDomeL).rgb;float w=ro*.6+.015;return mix(uBoden+uGlow*.6,s+uGlow*1.6,smoothstep(-w,w+.04,r.y));}
 vec3 amb(vec3 n){return max(uSH[0]+uSH[1]*n.y+uSH[2]*n.z+uSH[3]*n.x+uSH[4]*(n.x*n.y)+uSH[5]*(n.y*n.z)+uSH[6]*(3.*n.z*n.z-1.)+uSH[7]*(n.x*n.z)+uSH[8]*(n.x*n.x-n.y*n.y),vec3(0.));}
+// Direct3D (Chrome, Edge und Firefox unter Windows) kennt den Schattenvergleich mit fester Stufe nur über Umwege: im Eckpunktprogramm scheitert textureLod ganz
+#ifdef ECKPUNKT
+float ts(vec2 u,float z){return texture(tSh,vec3(u,z));}
+#elif defined(D3D)
+float ts(vec2 u,float z){return textureGrad(tSh,vec3(u,z),vec2(0.),vec2(0.));}
+#else
 float ts(vec2 u,float z){return textureLod(tSh,vec3(u,z),0.);}
+#endif
 float pcf(vec2 u,float z,float t){
 #if PCF==0
   return ts(u,z);
@@ -48,7 +55,7 @@ vec3 lichtS(vec3 p,vec3 n,vec3 ng,vec3 v,vec3 alb,float ro,float met,float oc,fl
   vec3 r=reflect(-v,n);vec2 e=envB(ro,nv);float so=clamp(pow(nv+oc,exp2(-16.*ro-1.))-1.+oc,0.,1.)*clamp(1.+1.3*dot(r,ng),0.,1.);
   vec3 I=dif*amb(n)*oc+himmel(r,ro)*(F0*e.x+e.y)*so,o=dif*D+F0*S;aI=lum(I)/(lum(I+o)+1e-4);return I+o;}
 `;
-const LDEF = () => ({ PCF: G.q.pcf, KASK: G.q.kask });
+const LDEF = () => Object.assign({ PCF: G.q.pcf, KASK: G.q.kask }, GPU.d3d ? { D3D: 1 } : {});
 const lichtMats = []; // Programme, die bei anderer Grafikstufe neu übersetzt werden müssen
 const mitLicht = m => { Object.assign(m.defines || (m.defines = {}), LDEF()); lichtMats.push(m); return m; };
 
