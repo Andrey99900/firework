@@ -30,10 +30,10 @@ const BLUTBOGEN = (() => {
   cell(13, () => { for (let k = 0; k < 7; k++) { const y = -104 + k * 16, w = 30 + 14 * Math.sin((k + 1) / 7 * Math.PI); line(-w, y, w, y + 3, 7, 7, .5); } line(-24, 40, 24, 40, 8, 8); line(-28, 60, 28, 60, 9, 9); line(-28, 80, 28, 80, 9, 9); line(-20, 98, 20, 98, 8, 8); for (const s of [-1, 1]) { line(s * 34, -96, s * 24, 10, 4, 4, .4); line(s * 28, 36, s * 24, 100, 4, 4, .4); } }); // Stiefel
   cell(14, () => { dot(0, 36, 44, .8); dot(-16, 54, 30, .6); dot(20, 52, 28, .6); [[-44, -30, 11], [-20, -78, 12], [4, -90, 12], [28, -76, 12]].forEach(([x, y, q], k) => { const bx = -26 + k * 18, by = 2; line(bx, by, lerp(bx, x, .42), lerp(by, y, .42), q, q, .4); line(lerp(bx, x, .56), lerp(by, y, .56), x, y, q, q * .9, .5); }); line(38, 40, 76, 2, 14, 11, .45); for (let k = 0; k < 9; k++) dot(r(-90, 90), r(60, 118), r(3, 6)); }); // Hand
   cell(15, () => { for (let k = 0; k < 15; k++) dot(r(-96, 96), r(-96, 96), r(7, 21)); for (let k = 0; k < 24; k++) dot(r(-112, 112), r(-112, 112), r(3, 6)); }); // Tropfen
-  const im = g.getImageData(0, 0, S, S), d = im.data; for (let i = 0; i < 6; i++) { const H = fleckFeld(r, r(40, 56), .5, 6 + R() * 7 | 0, 34); for (let k = 0; k < C * C; k++) { const o = (((i >> 2) * C + (k / C | 0)) * S + (i % 4) * C + k % C) * 4; d[o] = d[o + 1] = d[o + 2] = H[k] * 255; d[o + 3] = 255; } }
-  for (const i of [6, 7]) for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) { // Lache: Höhenfeld, die Schwelle wandert nach außen
-    const u = x / C * 2 - 1, v = y / C * 2 - 1, w = Math.hypot(u, v) + (fbm(u * 1.9 + i * 7.3 + 9, v * 1.9 + 4, 4) - .5) * .85, h = clamp(1 - w * 1.06, 0, 1) * sstep(.99, .9, Math.max(Math.abs(u), Math.abs(v))), o = (((i >> 2) * C + y) * S + (i % 4) * C + x) * 4; d[o] = d[o + 1] = d[o + 2] = h * 255; d[o + 3] = 255; }
-  g.putImageData(im, 0, 0); return c;
+  const feld = (i, f) => { const im = g.createImageData(C, C), d = im.data; for (let k = 0; k < C * C; k++) { d[k * 4] = d[k * 4 + 1] = d[k * 4 + 2] = f(k % C, k / C | 0) * 255; d[k * 4 + 3] = 255; } g.putImageData(im, (i % 4) * C, (i >> 2) * C); };
+  for (let i = 0; i < 6; i++) { const H = fleckFeld(r, r(40, 56), .5, 6 + R() * 7 | 0, 34); feld(i, (x, y) => H[y * C + x]); }
+  for (const i of [6, 7]) feld(i, (x, y) => { const u = x / C * 2 - 1, v = y / C * 2 - 1, w = Math.hypot(u, v) + (fbm(u * 1.9 + i * 7.3 + 9, v * 1.9 + 4, 4) - .5) * .85; return clamp(1 - w * 1.06, 0, 1) * sstep(.99, .9, Math.max(Math.abs(u), Math.abs(v))); }); // Lache: Höhenfeld, die Schwelle wandert nach außen
+  return c;
 })();
 const blutTex = new THREE.CanvasTexture(BLUTBOGEN); blutTex.generateMipmaps = true; blutTex.minFilter = THREE.LinearMipmapLinearFilter; blutTex.anisotropy = 4;
 const UB = Object.assign({}, U, { uBlutT: { value: blutTex }, uLampT: WU.uLampT, uLampK: WU.uLampK });

@@ -30,6 +30,7 @@ async function fern(port){
 }
 export async function game({w=1280,h=720,mobile=false,store=null,play=true,ms=150000}={}){
   if(process.env.DAUER)return fern(process.env.DAUER);
+  store={...store,settings:{q:mobile?'low':'high',fassung:2,...(store&&store.settings)}}; // sonst nähme das Spiel ohne Grafikkarte von selbst die unterste Stufe
   const o=await open(process.env.GROSS?'test/game.html':'test/game-k.html',{w,h,mobile,store}),{p,errs}=o;await p.evaluate(()=>{window.__manual=true;const b=window.__boot,o=b.p;window.__zeit=[];b.p=(v,t)=>{window.__zeit.push([v,t,performance.now()|0]);return o.call(b,v,t)}});const ok=await ready(p,errs,'()=>window.__ready||window.__boot.dead',ms);
   if(!ok){console.log('START FEHLGESCHLAGEN',errs.join('\n'));await o.close();process.exit(1);}
   const ev=async c=>{try{return await p.evaluate(c=>{const r=window.__ev(c);return r===undefined?null:r},c)}catch(e){console.log('FEHLER bei',c.slice(0,120),'\n',e.message.slice(0,900));return undefined}};

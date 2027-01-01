@@ -7,6 +7,7 @@ node_modules/
 /test/all.mjs
 /test/*.html
 /test/*.png
+/test/*.jpg
 /test/*.log
 /test/*.pid
 /test/modell_*.js

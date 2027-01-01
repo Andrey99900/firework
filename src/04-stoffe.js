@@ -117,7 +117,7 @@ const Stoffe = {
       fsMesh.material = this.mats[k]; renderer.setRenderTarget(t); renderer.render(fsScene, fsCam);
       this.mA.uniforms.t.value = t.textures[0]; this.mA.uniforms.k.value = 1 / 64; A.texture.generateMipmaps = Nn.texture.generateMipmaps = letzt; fsMesh.material = this.mA; renderer.setRenderTarget(A, z); renderer.render(fsScene, fsCam);
       this.mN.uniforms.t.value = t.textures[0]; this.mN.uniforms.t2.value = t.textures[1]; this.mN.uniforms.mm.value = s.t * 1000 / N; this.mN.uniforms.n.value = N; fsMesh.material = this.mN; renderer.setRenderTarget(Nn, z); renderer.render(fsScene, fsCam);
-      if (++i % 4 === 0) { if (fort) fort(i / L.length); await nextFrame(); }
+      if (++i % 4 === 0) { if (fort) fort(i / L.length); renderer.setRenderTarget(null); await gpuRuhe(); }
     }
     renderer.setRenderTarget(null); renderer.autoClear = ac; for (const k in this.mats) this.mats[k].dispose(); for (const k in this.tmp) this.tmp[k].dispose(); this.mA.dispose(); this.mN.dispose(); this.mats = this.tmp = this.sc = null; this.fertig = true;
   },

@@ -50,6 +50,12 @@ kbd{display:inline-block;min-width:24px;padding:1px 7px;border-radius:4px;backgr
 #lunte s::after{background:#fff;transform:scale(.55)}
 @keyframes funk{50%{transform:rotate(45deg) scale(1.25)}}
 #ladetext{min-height:22px;text-align:center}
+#ladehilfe{margin-top:14px;display:grid;gap:10px;text-align:center}
+#panne{z-index:60;background:rgba(20,3,4,.86)}
+#panne p{margin-bottom:14px;user-select:text;-webkit-user-select:text}
+#panne .knoepfe{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+#panne .knoepfe button{min-height:50px;flex:1 1 220px}
+#panne textarea{height:150px;resize:none;font:14px/1.4 Consolas,Menlo,monospace}
 
 /* Anzeige im Spiel */
 #hud{position:fixed;inset:0;z-index:5;pointer-events:none}
@@ -67,7 +73,12 @@ kbd{display:inline-block;min-width:24px;padding:1px 7px;border-radius:4px;backgr
 #lage span.an{background:var(--gelb);color:var(--tinte)}
 #kettenzahl{position:absolute;right:5vw;top:32%;text-align:right;color:var(--gelb);-webkit-text-stroke:7px var(--tinte);paint-order:stroke fill;font-size:clamp(34px,6vw,62px);transition:opacity .4s,transform .1s;opacity:0}
 #kettenzahl small{display:block;font:700 22px/1 "Barlow Condensed",Arial,sans-serif;color:var(--papier);-webkit-text-stroke-width:5px}
-#meldungen{position:absolute;left:50%;top:70px;transform:translateX(-50%);display:grid;gap:8px;justify-items:center;width:min(560px,92vw)}
+#meldungen{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:45;pointer-events:none;display:grid;gap:8px;justify-items:center;width:min(560px,92vw)}
+.kino #meldungen,#fotoleiste:not([hidden])~#meldungen{display:none}
+.schirm:not([hidden])~#meldungen{top:auto;bottom:24px}
+#fotoschirm:not([hidden])~#meldungen{display:grid}
+#titel:not([hidden])~#meldungen{top:auto;bottom:24px;left:auto;right:24px;transform:none;width:min(460px,calc(100vw - 48px))}
+#titel:not([hidden])~#meldungen .meldung:not(.stern){background:#2b0b0e}
 .meldung{background:var(--glas);padding:9px 18px;border-radius:7px;font-weight:600;text-align:center;animation:rein .22s ease-out}
 .meldung.stern{background:var(--gelb);color:var(--tinte);display:grid;grid-template-columns:auto 1fr;gap:2px 12px;text-align:left;align-items:center;padding:10px 20px 10px 14px}
 .meldung.stern svg{grid-row:span 2;width:38px;height:38px;fill:var(--rot)}
@@ -179,6 +190,7 @@ body.tot #unten,body.tot #hilfe,body.tot #kreuz,body.tot #hinweis,body.tot #touc
 #labor .zeile{grid-template-columns:1fr;gap:6px}
 #fotoleiste{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:min(720px,94vw);background:var(--glas);padding:10px;border-radius:10px;align-items:center}
 #fotobild{display:block;max-width:100%;border:10px solid #fff;border-radius:3px}
+@media(max-width:1160px){#hilfe{bottom:98px}}
 @media(max-width:860px){#kiste .kopf #suche{order:3;flex:1 1 150px;width:auto}#kiste .kopf #k-labor{order:4}#leisten{flex-direction:column;align-items:center;gap:6px}#hilfe{display:none}#werkzeug button{height:48px}#faecher button{width:44px;height:44px}#artikel span{display:none}}
 @media(max-width:600px){#koerper{top:auto;bottom:304px;left:12px;padding:6px 10px 6px 8px}#koerper svg{height:62px}#koerper b{font-size:19px}#totenschein{right:12px;bottom:12px;padding:16px 18px}#totenschein h2{font-size:23px}#titel{padding:0;justify-content:center;background:rgba(20,3,4,.35)}.karte{width:min(420px,calc(100% - 32px));padding:74px 22px 18px;margin-bottom:24px;background-image:repeating-conic-gradient(from 4deg at 50% 190px,rgba(255,206,31,.17) 0 9deg,transparent 9deg 22.5deg)}.karte h1{font-size:clamp(40px,14vw,56px)}.karte nav button{min-height:46px}.zeile{grid-template-columns:1fr}.kopf{padding:12px 14px}.inhalt{padding:14px}.reiter{padding:0 10px}#regal{grid-template-columns:repeat(2,minmax(0,1fr))}.schirm{padding:8px}#meldungen{top:112px}#werkzeug{max-width:100%}#tasten{bottom:178px}#schaden{font-size:20px}}
 @media(max-height:560px){#koerper svg{height:52px}.finger #meldungen{width:min(400px,46vw);transform:translateX(-62%)}#totenschein{padding:12px 18px}#totenschein h2{font-size:20px;margin-bottom:6px}#totenschein dl{gap:2px 14px;font-size:14px;margin-bottom:10px}#totenschein button{min-height:44px}.karte{padding:20px 26px 12px}.karte::before{display:none}.karte h1{font-size:42px;margin-bottom:4px}.karte .unter{margin-bottom:10px;font-size:19px}.karte nav{grid-template-columns:1fr 1fr;gap:7px}.karte nav button{min-height:44px}.karte nav button.haupt{grid-column:1/-1;min-height:48px}.warn{display:none}#artikel{display:none}#tasten{bottom:84px;grid-template-columns:repeat(4,60px)}#leisten{flex-direction:row}}
@@ -197,6 +209,7 @@ body.tot #unten,body.tot #hilfe,body.tot #kreuz,body.tot #hinweis,body.tot #touc
     <div id="laden">
       <div id="lunte" role="progressbar" aria-label="Ladefortschritt" aria-valuemin="0" aria-valuemax="100"><i></i><s></s></div>
       <p id="ladetext">Kiste wird geöffnet …</p>
+      <div id="ladehilfe" hidden><p>Das dauert ungewöhnlich lange. Mit einfacher Grafik startet das Spiel schneller.</p><button id="l-einfach">Mit einfacher Grafik neu starten</button></div>
     </div>
     <nav id="titelmenue" hidden>
       <button class="haupt" id="b-start">Losspielen</button>
@@ -215,7 +228,6 @@ body.tot #unten,body.tot #hilfe,body.tot #kreuz,body.tot #hinweis,body.tot #touc
   <div id="koerper" hidden></div>
   <div id="lage"></div>
   <div id="kettenzahl" class="b"></div>
-  <div id="meldungen" role="status"></div>
   <div id="unten">
     <div id="artikel"><b></b><span></span></div>
     <div id="leisten"><div id="werkzeug"></div><div id="faecher"></div></div>
@@ -240,10 +252,24 @@ body.tot #unten,body.tot #hilfe,body.tot #kreuz,body.tot #hinweis,body.tot #touc
 <div id="fotoleiste" hidden><span class="klein">Kamera frei bewegen, Bild einrichten:</span><button id="f-zoomm" aria-label="Näher">+</button><button id="f-zoomp" aria-label="Weiter weg">−</button><button id="f-stopp">Zeit anhalten</button><button class="haupt" id="f-klick">Auslösen</button><button class="still" id="f-zu">Beenden</button></div>
 <section id="totenschein" role="dialog" aria-label="Totenschein" hidden><h2>Totenschein</h2><dl id="tsinhalt"></dl><button id="ts-weiter">Noch mal leben</button></section>
 <div id="showtext" class="b" hidden></div><button id="showende" hidden>Show beenden</button>
+<div id="meldungen" role="status"></div>
+
+<section id="panne" class="schirm" role="alertdialog" aria-labelledby="pa-titel" aria-describedby="pa-text" hidden><div class="blatt schmal"><header class="kopf"><h2 id="pa-titel">Das Bild ist weg</h2></header><div class="inhalt"><p id="pa-text"></p><div class="knoepfe"><button class="haupt" id="pa-neu">Mit einfacher Grafik neu starten</button><button id="pa-bericht">Technikbericht kopieren</button></div><p class="klein">Im Bericht stehen nur Browser, Grafikkarte, Ladezeiten und Fehlermeldungen. Er wird nirgendwohin geschickt.</p><textarea id="pa-feld" aria-label="Technikbericht" readonly hidden></textarea></div></div></section>
 
 <script>
-window.__boot={v:0,p:function(v,t){this.v=Math.max(this.v,v);var l=document.getElementById('lunte');l.style.setProperty('--p',(this.v*100).toFixed(1)+'%');l.setAttribute('aria-valuenow',Math.round(this.v*100));if(t)document.getElementById('ladetext').textContent=t},
-fail:function(m){this.dead=1;document.getElementById('lunte').hidden=true;document.getElementById('ladetext').textContent=m}};
-window.addEventListener('error',function(e){if(!window.__ready&&!window.__boot.dead)window.__boot.fail('Da ist etwas schiefgegangen: '+(e.message||'unbekannter Fehler')+'. Lade die Seite bitte neu.')});
-window.addEventListener('unhandledrejection',function(e){if(!window.__ready&&!window.__boot.dead)window.__boot.fail('Da ist etwas schiefgegangen: '+((e.reason&&e.reason.message)||'unbekannter Fehler')+'. Lade die Seite bitte neu.')});
+// Läuft vor allem anderen und auch dann, wenn das Spiel selbst gar nicht startet: Ladebalken, Protokoll, Pannenmeldung, Neustart
+window.__boot={v:0,t0:Date.now(),zuletzt:Date.now(),log:[],
+notiz:function(t){t=String(t).slice(0,400);var L=this.log,l=L[L.length-1];if(l&&l[1]===t){l[2]=(l[2]||1)+1;return}L.push([Date.now()-this.t0,t]);if(L.length>80)L.splice(40,1)},
+p:function(v,t){this.v=Math.max(this.v,v);this.zuletzt=Date.now();var l=document.getElementById('lunte');l.style.setProperty('--p',(this.v*100).toFixed(1)+'%');l.setAttribute('aria-valuenow',Math.round(this.v*100));document.getElementById('ladehilfe').hidden=true;if(t&&t!==this.t){this.t=t;this.notiz(t);document.getElementById('ladetext').textContent=t;if(this.schritt)this.schritt(t)}},
+fail:function(m,art){if(this.dead)return;this.dead=1;this.notiz('Abbruch: '+m);document.getElementById('lunte').hidden=true;document.getElementById('ladehilfe').hidden=true;document.getElementById('ladetext').textContent=m;this.panne('Der Start hat nicht geklappt',m,art)},
+panne:function(titel,text,art){var d=document,b=d.getElementById('pa-neu');d.getElementById('pa-titel').textContent=titel;d.getElementById('pa-text').textContent=text;this.art=art||'einfach';b.textContent=this.art==='einfach'?'Mit einfacher Grafik neu starten':'Noch einmal versuchen';d.getElementById('panne').hidden=false;try{if(d.pointerLockElement)d.exitPointerLock();b.focus()}catch(e){}},
+neu:function(art){if(this.vorher)try{this.vorher()}catch(e){}if(art==='einfach')try{var k='krawumm.settings',s=JSON.parse(localStorage.getItem(k)||'{}')||{};s.q='low';s.qFest=false;s.fassung=2;localStorage.setItem(k,JSON.stringify(s));localStorage.removeItem('krawumm.start')}catch(e){location.hash='einfach'}location.reload()},
+bericht:function(){var z=['Krawumm Technikbericht','Browser: '+navigator.userAgent,'Fenster: '+innerWidth+' x '+innerHeight+', Pixeldichte '+(+devicePixelRatio).toFixed(2)];if(this.mehr)try{z=z.concat(this.mehr())}catch(e){z.push('Bericht unvollständig: '+e.message)}z.push('Ablauf (Millisekunden):');this.log.forEach(function(l){z.push(l[0]+'  '+l[1]+(l[2]?'  ('+l[2]+'-mal)':''))});return z.join('\n')},
+kopiere:function(b){var t=this.bericht(),f=document.getElementById('pa-feld'),alt=b.dataset.t||(b.dataset.t=b.textContent),sag=function(m){b.textContent=m;setTimeout(function(){b.textContent=alt},2500)},nein=function(){f.value=t;f.hidden=false;if(document.getElementById('panne').hidden)window.__boot.panne('Technikbericht','Kopieren ging hier nicht von selbst. Der Text unten ist markiert, kopiere ihn von Hand.','nochmal');f.focus();f.select()};try{navigator.clipboard.writeText(t).then(function(){sag('Kopiert')},nein)}catch(e){nein()}}};
+(function(B){var $=function(i){return document.getElementById(i)},S=function(m){if(!window.__ready&&!B.dead)B.fail('Da ist etwas schiefgegangen: '+(m||'unbekannter Fehler')+'.')};
+['error','warn'].forEach(function(k){var f=console[k];console[k]=function(){try{B.notiz((k==='error'?'Fehler: ':'Warnung: ')+[].map.call(arguments,function(a){return a&&a.message||String(a)}).join(' '))}catch(e){}return f.apply(console,arguments)}});
+addEventListener('error',function(e){if(!e.message&&!e.error)return;B.notiz('Fehler: '+(e.message||e.error)+(e.lineno?' (Zeile '+e.lineno+')':''));S(e.message)});
+addEventListener('unhandledrejection',function(e){var m=e.reason&&e.reason.message||String(e.reason||'');B.notiz('Fehler: '+m);S(m)});
+$('pa-neu').onclick=function(){B.neu(B.art)};$('l-einfach').onclick=function(){B.neu('einfach')};$('pa-bericht').onclick=function(){B.kopiere(this)};
+setInterval(function(){if(!window.__ready&&!B.dead&&!document.hidden&&Date.now()-B.zuletzt>25000)$('ladehilfe').hidden=false},1000)})(window.__boot);
 </script>

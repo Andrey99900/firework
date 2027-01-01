@@ -106,7 +106,7 @@ const LM = {
       if (l.kind === 'burst') { const f = Math.max(0, 1 - t / l.life); l.cur = t < 0 ? 0 : l.I * (2.1 * Math.exp(-t / .075) + Math.pow(f, 1.7) * (.9 + .1 * Math.sin(T * 43 + l.sd))); }
       else if (l.kind === 'flash') l.cur = t < 0 ? 0 : l.I * Math.exp(-t / l.tau);
       else l.cur = l.I * (.8 + .13 * Math.sin(T * 31 + l.sd * 5) + .1 * Math.sin(T * 17.3 + l.sd) + .07 * Math.sin(T * 53 + l.sd * 2));
-      const d2 = (l.x - cx) ** 2 + (l.y - cy) ** 2 + (l.z - cz) ** 2, e = l.cur / (d2 + 260); l.w = e; load += e;
+      const d2 = (l.x - cx) ** 2 + (l.y - cy) ** 2 + (l.z - cz) ** 2, e = l.cur / (d2 + 260); if (!(e >= 0)) { l.on = false; l.cur = l.w = 0; continue; } l.w = e; load += e;
       const g = l.cur / (d2 + 5200) * .0026; gl.x += l.c[0] * g; gl.y += l.c[1] * g; gl.z += l.c[2] * g;
     }
     const L = this.list.filter(l => l.cur > .02).sort((a, b) => b.w - a.w);
@@ -138,8 +138,8 @@ vec3 luft(vec3 d){vec3 p=vec3(0.,RE+300.,0.);float t=rsi(p,d,RA).y;float m=dot(d
   for(int i=0;i<26;i++){float a=float(i)/26.,c=float(i+1)/26.,x0=a*a*t,x1=c*c*t,ds=x1-x0;vec3 q=p+d*(x0+x1)*.5,r=rho(max(length(q)-RE,0.));o+=r*ds;vec3 T=durch(o-r*ds*.5),s=zurSonne(q);
     L+=T*ds*(s*(bR*r.x*pR+4.0e-6*uTr*r.y*pM)+pow(s,vec3(.35))*(bR*r.x+4.0e-6*uTr*r.y)*.0796*.30);}
   return L;}`;
-const mDome = fsMat(GLSL_NOISE + GLSL_LUFT + `
-  precision highp sampler3D;uniform sampler3D tN;uniform float uK,uW,uNa,uMo,uHi;uniform vec3 uTop,uHor,uMD,uMS; // uMS: mehrfach gestreutes Blau nach Sonnenuntergang
+const mDome = fsMat(GLSL_NOISE + GLSL_REIN + GLSL_LUFT + `
+  precision highp sampler3D;uniform sampler3D tN;uniform int uSt;uniform float uK,uW,uNa,uMo,uHi;uniform vec3 uTop,uHor,uMD,uMS; // uMS: mehrfach gestreutes Blau nach Sonnenuntergang
   float rm(float x,float a,float b,float c,float d){return c+clamp((x-a)/(b-a),0.,1.)*(d-c);}
   float dichte(vec3 p,float h,bool fein){vec2 w=p.xz*.00011;float cv=clamp(uW+(fb2(w*1.1+3.7)-.5)*.95,0.,1.),pr=smoothstep(0.,.10,h)*smoothstep(1.,.25,h);if(cv<.05)return 0.;
     vec4 n=textureLod(tN,p*vec3(.000088,.00016,.000088),0.);float b=max(rm(n.r*pr,1.-cv,1.,0.,1.)*cv-.03,0.)*1.12;if(b<=0.||!fein)return b;vec4 k=textureLod(tN,p*.00062+.37,0.);return clamp(rm(b,(1.-k.g)*.44,1.,0.,1.),0.,1.);}
@@ -153,13 +153,22 @@ const mDome = fsMat(GLSL_NOISE + GLSL_LUFT + `
     { // hohe Schleierwolken
       float t=8200./max(d.y,.02);vec2 w=d.xz*t*.00006;w+=.35*vec2(fb2(w*2.),fb2(w*2.+9.));float z=smoothstep(.52,.95,fb2(vec2(w.x*2.2+w.y*.8,w.y*7.)+4.))*smoothstep(.04,.30,d.y)*.34;c=mix(c,c*.5+sl*(.055+.10*hg(m,.75)*6.),z*(uNa>.5?.5:1.));A=z*.6;}
     if(d.y>.022){ // Haufenwolken: Strahl durch die Wolkenschicht, je Schritt fünf Proben zum Licht
-      const float H0=1500.,DH=1650.;float t0=H0/d.y,t1=(H0+DH)/d.y;t0=min(t0,46000.);t1=min(t1,t0+15000.);float st=(t1-t0)/float(WOLK),t=t0+st*ign(gl_FragCoord.xy),T=1.;vec3 am=(uNa>.5?uTop*2.2+uHor*.6:(luft(vec3(0.,1.,0.))*1.5+luft(normalize(vec3(-S.x,.35,-S.z)))*.6)*uK*uHi*1.12+uMS*1.1);
+      const float H0=1500.,DH=1650.;float t0=H0/d.y,t1=(H0+DH)/d.y;t0=min(t0,46000.);t1=min(t1,t0+15000.);float st=(t1-t0)/float(uSt),t=t0+st*ign(gl_FragCoord.xy),T=1.;vec3 am=(uNa>.5?uTop*2.2+uHor*.6:(luft(vec3(0.,1.,0.))*1.5+luft(normalize(vec3(-S.x,.35,-S.z)))*.6)*uK*uHi*1.12+uMS*1.1);
       float P=mix(hg(m,.62),hg(m,-.18),.42)*4.2;vec3 L=vec3(0.);float dist=0.,ww=0.;
-      for(int i=0;i<WOLK;i++){vec3 p=d*t;float h=(p.y-H0)/DH,D=dichte(p,h,true);if(D>.004){float e=0.,a=55.;for(int j=0;j<5;j++){vec3 l=p+S*a;e+=dichte(l,(l.y-H0)/DH,j<2)*a*.9;a*=1.75;}float s=.026,B=max(exp(-e*s*.55),.55*exp(-e*s*.12))*(1.-.62*exp(-D*9.)*(1.-max(m,0.)*.8));
+      for(int i=0;i<uSt;i++){vec3 p=d*t;float h=(p.y-H0)/DH,D=dichte(p,h,true);if(D>.004){float e=0.,a=55.;for(int j=0;j<5;j++){vec3 l=p+S*a;e+=dichte(l,(l.y-H0)/DH,j<2)*a*.9;a*=1.75;}float s=.026,B=max(exp(-e*s*.55),.55*exp(-e*s*.12))*(1.-.62*exp(-D*9.)*(1.-max(m,0.)*.8));
           vec3 li=sl*B*P+am*(.30+.70*h)*(.75+.25*D);float dT=exp(-D*st*s);L+=T*(1.-dT)*li;dist+=T*(1.-dT)*t;ww+=T*(1.-dT);T*=dT;if(T<.02)break;}t+=st;}
       if(ww>.001){float f=exp(-dist/ww/32000.)*smoothstep(.022,.085,d.y);C=L/ww;A=max(A,ww*f);c=mix(c,C,ww*f);}}
-    gl_FragColor=vec4(c,A);}`, { tN: { value: null }, uS: { value: V(0, 1, 0) }, uMD: { value: V(0, 1, 0) }, uMS: { value: V() }, uTr: { value: 1 }, uK: { value: 1 }, uHi: { value: 1 }, uW: { value: .5 }, uNa: { value: 0 }, uMo: { value: 0 }, uTop: { value: V() }, uHor: { value: V() } }, { blending: THREE.NoBlending, defines: { WOLK: 40 } });
+    gl_FragColor=vec4(rein(c),clamp(A,0.,1.));}`, { tN: { value: null }, uSt: { value: 16 }, uS: { value: V(0, 1, 0) }, uMD: { value: V(0, 1, 0) }, uMS: { value: V() }, uTr: { value: 1 }, uK: { value: 1 }, uHi: { value: 1 }, uW: { value: .5 }, uNa: { value: 0 }, uMo: { value: 0 }, uTop: { value: V() }, uHor: { value: V() } }, { blending: THREE.NoBlending });
+// Aus der fertigen Himmelskarte abgelesen (node test/licht.mjs): Sonne, Himmelslicht auf eine waagerechte Fläche, Dunst am Horizont und zur Sonne hin, neun Kugelfunktionen je Farbe.
+// Fest eingetragen, weil manche Browser zum Schutz vor Wiedererkennung verfälschen, was ein Spiel von der Grafikkarte zurückliest. Schon ein Ausreißer machte sonst alles weiß
+const HIMMELSLICHT = {
+  tag:        { sonne: [2.656, 2.371, 1.973], oben: [.2975, .3952, .5887], dunst: [.6627, .8881, .9931], dunstS: [.921, 1.157, 1.25], ku: [.6791, .9022, 1.245, .4566, .6067, .9036, -.1743, -.1739, -.1836, -.1944, -.1991, -.2116, -.1955, -.1991, -.2149, -.1945, -.1953, -.2082, .02641, .08465, .1219, .1863, .19, .1934, .2694, .3225, .3158] },
+  abend:      { sonne: [2.338, 1.577, .8137], oben: [.2423, .2847, .3819], dunst: [.6293, .6995, .6137], dunstS: [2.153, 1.718, 1.146], ku: [.6962, .7498, .8467, .3719, .437, .5862, .03296, .02775, .02364, -.3558, -.2607, -.1754, -.1852, -.145, -.1125, .003236, .006345, .01162, -.1552, -.07315, -.02201, -.103, -.08324, -.06193, .5696, .4851, .3376] },
+  daemmerung: { sonne: [0, 0, 0], oben: [.0884, .08873, .1457], dunst: [.1846, .09461, .08988], dunstS: [.7411, .3117, .1825], ku: [.2174, .1755, .249, .1357, .1362, .2237, -.0065, -.002929, -.002168, -.1051, -.05873, -.05094, -.0328, -.02758, -.03674, -.0009815, -.0005178, -.0001385, .01916, .006574, -.007042, .005351, .002449, .002714, .09209, .02974, -.008589] },
+  nacht:      { sonne: [0, 0, 0], oben: [.007307, .01252, .03144], dunst: [.01274, .02071, .0471], dunstS: [.01675, .02537, .05304], ku: [.01586, .02624, .06279, .01122, .01921, .04827, -.00436, -.005184, -.006933, -.002205, -.002634, -.003565, -.002163, -.002571, -.003443, -.004452, -.005303, -.007113, .003853, .005083, .008199, .003108, .003688, .004918, .003461, .004877, .008542] },
+};
 const Himmel = {
+  auf: null, stand: '', // laufender Auftrag für die große Karte; Tageszeit, die gerade gebacken ist
   rauschen() { // 3D-Rauschen für die Wolken: R weiche Ballen, G feine Zellen
     const N = 64, t = new THREE.WebGL3DRenderTarget(N, N, N, { depthBuffer: false, format: THREE.RGBAFormat, type: THREE.UnsignedByteType }); const x = t.texture; x.minFilter = x.magFilter = THREE.LinearFilter; x.wrapS = x.wrapT = x.wrapR = THREE.RepeatWrapping; x.generateMipmaps = false;
     const m = fsMat(`uniform float z;uint pc(uint v){uint s=v*747796405u+2891336453u;uint w=((s>>((s>>28u)+4u))^s)*277803737u;return (w>>22u)^w;}
@@ -170,35 +179,30 @@ const Himmel = {
         float b=clamp((p-(w-1.))/(2.-w),0.,1.);b=mix(b,w,.35);gl_FragColor=vec4(smoothstep(.10,.92,b),k,p,1.);}`, { z: { value: 0 } }, { blending: THREE.NoBlending });
     for (let i = 0; i < N; i++) { m.uniforms.z.value = (i + .5) / N; fsMesh.material = m; renderer.setRenderTarget(t, i); renderer.render(fsScene, fsCam); } renderer.setRenderTarget(null); m.dispose(); mDome.uniforms.tN.value = x;
   },
-  groesse() {
-    const s = G.q.dome; if (this.rt && this.rt.width === s && mDome.defines.WOLK === G.q.wolk) return false; if (this.rt) this.rt.dispose(); this.rt = mkRT(s, s, { minFilter: THREE.LinearMipmapLinearFilter }); LU.tDome.value = this.rt.texture; LU.uDomeL.value = Math.log2(s) - 3.2; mDome.defines.WOLK = G.q.wolk; mDome.needsUpdate = true; return true;
-  },
+  // Sofort eine kleine Karte, die große entsteht danach Kachel für Kachel: So rechnet die Grafikkarte nie lange am Stück
   backen(e, name) {
-    if (!mDome.uniforms.tN.value) this.rauschen(); this.groesse(); const u = mDome.uniforms, a = (90 - e.az) * Math.PI / 180, h = e.h * Math.PI / 180, S = V(Math.cos(h) * Math.cos(a), Math.sin(h), -Math.cos(h) * Math.sin(a)), na = !e.K, tief = e.h < 0;
-    u.uS.value.copy(S); u.uMD.value.copy(na ? S : skyDir); u.uTr.value = e.trueb; u.uK.value = e.K * Math.PI; u.uW.value = e.wolk; u.uHi.value = e.him || 1; u.uMS.value.set(...(e.ms || [0, 0, 0])); u.uNa.value = na ? 1 : 0; u.uMo.value = e.mond || 0; if (na) { u.uTop.value.set(...e.top); u.uHor.value.set(...e.hor); }
-    const s = this.rt.width, n = s > 1024 ? 8 : 4, k = s / n; this.rt.scissorTest = true; for (let i = 0; i < n * n; i++) { this.rt.scissor.set(i % n * k, (i / n | 0) * k, k, k); this.rt.texture.generateMipmaps = i === n * n - 1; fsMesh.material = mDome; renderer.setRenderTarget(this.rt); renderer.render(fsScene, fsCam); } this.rt.scissorTest = false; this.glaetten();
-    this.lesen(e, S, na, tief);
+    const u = mDome.uniforms, s = G.q.dome, a = (90 - e.az) * Math.PI / 180, h = e.h * Math.PI / 180, S = V(Math.cos(h) * Math.cos(a), Math.sin(h), -Math.cos(h) * Math.sin(a)), na = !e.K, tief = e.h < 0; this.licht(e, HIMMELSLICHT[name], S, na, tief);
+    if (this.stand === name && this.rt && this.rt.width === s) return; this.stand = name; // die Jahreszeit ändert nur das Licht vom Boden
+    if (!u.tN.value) this.rauschen(); u.uS.value.copy(S); u.uMD.value.copy(na ? S : skyDir); u.uTr.value = e.trueb; u.uK.value = e.K * Math.PI; u.uW.value = e.wolk; u.uHi.value = e.him || 1; u.uMS.value.set(...(e.ms || [0, 0, 0])); u.uNa.value = na ? 1 : 0; u.uMo.value = e.mond || 0; if (na) { u.uTop.value.set(...e.top); u.uHor.value.set(...e.hor); }
+    const mk = n => mkRT(n, n, { minFilter: THREE.LinearMipmapLinearFilter }); if (!this.klein) this.klein = mk(256); this.kachel(this.klein, 0, 1, 16); this.glaetten(this.klein); this.zeig(this.klein);
+    if (!this.rt || this.rt.width !== s) { if (this.rt) this.rt.dispose(); this.rt = mk(s); } this.auf = { i: 0, n: s > 1024 ? 8 : 4 };
   },
-  glaetten() { // Körnung der Wolkenproben über vier mal vier Punkte mitteln
-    const s = this.rt.width, t = mkRT(s, s), m = this.mG || (this.mG = fsMat('uniform sampler2D t;uniform float p;void main(){gl_FragColor=(texture2D(t,vUv+vec2(-p,-p))+texture2D(t,vUv+vec2(p,-p))+texture2D(t,vUv+vec2(-p,p))+texture2D(t,vUv+vec2(p,p)))*.25;}', { t: { value: null }, p: { value: 0 } }, { blending: THREE.NoBlending }));
-    this.rt.texture.minFilter = THREE.LinearFilter; m.uniforms.p.value = 1 / s; m.uniforms.t.value = this.rt.texture; this.rt.texture.generateMipmaps = false; pass(m, t, false); m.uniforms.t.value = t.texture; m.uniforms.p.value = .5 / s; this.rt.texture.minFilter = THREE.LinearMipmapLinearFilter; this.rt.texture.generateMipmaps = true; pass(m, this.rt, false); t.dispose();
+  kachel(rt, i, n, schritte) { const k = rt.width / n; rt.scissor.set(i % n * k, (i / n | 0) * k, k, k); rt.scissorTest = true; rt.texture.generateMipmaps = i === n * n - 1; mDome.uniforms.uSt.value = schritte; pass(mDome, rt, false); rt.scissorTest = false; },
+  zeig(rt) { LU.tDome.value = rt.texture; LU.uDomeL.value = Math.log2(rt.width) - 3.2; },
+  tick(m = 1) { const a = this.auf; if (!a) return false; const ende = a.n * a.n; for (; m > 0 && a.i < ende; m--) this.kachel(this.rt, a.i++, a.n, G.q.wolk); if (a.i < ende) return true; this.glaetten(this.rt); this.zeig(this.rt); this.auf = null; return false; },
+  ganz() { while (this.tick(4)); },
+  glaetten(rt) { // Körnung der Wolkenproben über vier mal vier Punkte mitteln. Die Karte braucht dafür schon ihre kleinen Stufen, sonst liest die Grafikkarte nur Schwarz
+    const s = rt.width, t = mkRT(s, s), m = this.mG || (this.mG = fsMat('uniform sampler2D t;uniform float p;void main(){gl_FragColor=(texture2D(t,vUv+vec2(-p,-p))+texture2D(t,vUv+vec2(p,-p))+texture2D(t,vUv+vec2(-p,p))+texture2D(t,vUv+vec2(p,p)))*.25;}', { t: { value: null }, p: { value: 0 } }, { blending: THREE.NoBlending }));
+    m.uniforms.p.value = 1 / s; m.uniforms.t.value = rt.texture; pass(m, t, false); m.uniforms.t.value = t.texture; m.uniforms.p.value = .5 / s; rt.texture.generateMipmaps = true; pass(m, rt, false); m.uniforms.t.value = null; t.dispose(); renderer.setRenderTarget(null);
   },
-  // Kugelfunktionen, Dunst- und Bodenfarbe aus der Himmelskarte ablesen
-  lesen(e, S, na, tief) {
-    const W = 32, H = 16; if (!this.rL) { this.rL = new THREE.WebGLRenderTarget(W + 1, H, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.mL = fsMat(GLSL_LUFT + `uniform sampler2D tD;uniform float uL,uK;vec2 domUV(vec3 d){float l=length(d.xz);return d.xz/max(l,1e-5)*(acos(clamp(d.y,0.,1.))*.6366198)*.49+.5;}
-      void main(){vec2 p=floor(vUv*vec2(${W + 1}.,${H}.));vec3 c;if(p.x>${W - .5}){c=zurSonne(vec3(0.,RE+2.,0.))*uK*.31831;}else{float a=(p.x+.5)/${W}.*6.2831853,y=(p.y+.5)/${H}.,r=sqrt(1.-y*y);c=textureLod(tD,domUV(vec3(cos(a)*r,y,sin(a)*r)),uL).rgb;}
-        float m=max(c.r,max(c.g,c.b));float x=m>1e-9?ceil(log2(m)):-40.;gl_FragColor=vec4(sqrt(clamp(c/exp2(x),0.,1.)),(x+64.)/255.);}`, { tD: { value: null }, uL: { value: 5 }, uK: { value: 1 }, uS: { value: V() }, uTr: { value: 1 } }, { blending: THREE.NoBlending }); }
-    const u = this.mL.uniforms; u.tD.value = this.rt.texture; u.uL.value = Math.log2(this.rt.width / 26); u.uK.value = mDome.uniforms.uK.value; u.uS.value.copy(S); u.uTr.value = e.trueb; pass(this.mL, this.rL, false); const b = new Uint8Array((W + 1) * H * 4); renderer.readRenderTargetPixels(this.rL, 0, 0, W + 1, H, b); renderer.setRenderTarget(null);
-    const px = (x, y) => { const i = (y * (W + 1) + x) * 4, f = Math.pow(2, Math.round(b[i + 3]) - 64); return [0, 1, 2].map(j => (b[i + j] / 255) ** 2 * f); };
-    const sun = tief || na ? [0, 0, 0] : px(W, 0), L = Array.from({ length: 9 }, () => [0, 0, 0]), dw = TAU / (W * H), up = [0, 0, 0], hor = [0, 0, 0], horS = [0, 0, 0]; let nh = 0, ns = 0;
-    const put = (c, x, y, z) => { const B = [.282095, .488603 * y, .488603 * z, .488603 * x, 1.092548 * x * y, 1.092548 * y * z, .315392 * (3 * z * z - 1), 1.092548 * x * z, .546274 * (x * x - y * y)]; for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) L[i][j] += c[j] * B[i] * dw; };
-    const sa = Math.atan2(S.z, S.x); for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) { const a = (i + .5) / W * TAU, y = (j + .5) / H, r = Math.sqrt(1 - y * y), c = px(i, j); put(c, Math.cos(a) * r, y, Math.sin(a) * r); for (let k = 0; k < 3; k++) up[k] += c[k] * y * dw / Math.PI; if (j < 2) { const w = Math.max(0, Math.cos(a - sa)) ** 4; if (w > .5) { ns++; for (let k = 0; k < 3; k++) horS[k] += c[k]; } else { nh++; for (let k = 0; k < 3; k++) hor[k] += c[k]; } } }
-    // Mond statt Sonne, wenn sie untergegangen ist
-    const mond = e.mond || 0, dir = tief || na ? (na ? S : V(-.45, .55, -.70).normalize()) : S; skyDir.copy(dir); const E = LU.uSunE.value; if (tief || na) E.set(.60 * mond, .75 * mond, 1 * mond); else E.set(...sun);
-    const alb = SET.jahr === 'winter' ? [.62, .66, .74] : [.115, .125, .070], bo = [0, 1, 2].map(k => alb[k] * (up[k] + [E.x, E.y, E.z][k] * Math.max(0, dir.y) * .75)); LU.uBoden.value.set(...bo);
-    for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) { const a = (i + .5) / W * TAU, y = -(j + .5) / H, r = Math.sqrt(1 - y * y); put(bo, Math.cos(a) * r, y, Math.sin(a) * r); }
+  // Umgebungslicht, Dunst- und Bodenfarbe aus der Tabelle
+  licht(e, w, S, na, tief) {
+    const mond = e.mond || 0, dir = tief || na ? (na ? S : V(-.45, .55, -.70).normalize()) : S; skyDir.copy(dir); const E = LU.uSunE.value; if (tief || na) E.set(.60 * mond, .75 * mond, 1 * mond); else E.set(...w.sonne); // Mond statt Sonne, wenn sie untergegangen ist
+    const alb = SET.jahr === 'winter' ? [.62, .66, .74] : [.115, .125, .070], bo = [0, 1, 2].map(k => alb[k] * (w.oben[k] + [E.x, E.y, E.z][k] * Math.max(0, dir.y) * .75)); LU.uBoden.value.set(...bo);
+    const L = Array.from({ length: 9 }, (_, i) => w.ku.slice(i * 3, i * 3 + 3)), W = 32, H = 16, dw = TAU / (W * H); // untere Halbkugel: Licht, das der Boden zurückwirft
+    for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) { const a = (i + .5) / W * TAU, y = -(j + .5) / H, r = Math.sqrt(1 - y * y), x = Math.cos(a) * r, z = Math.sin(a) * r; [.282095, .488603 * y, .488603 * z, .488603 * x, 1.092548 * x * y, 1.092548 * y * z, .315392 * (3 * z * z - 1), 1.092548 * x * z, .546274 * (x * x - y * y)].forEach((B, q) => { for (let k = 0; k < 3; k++) L[q][k] += bo[k] * B * dw; }); }
     const Y = [.282095, .488603, .488603, .488603, 1.092548, 1.092548, .315392, 1.092548, .546274], A = [1, 2 / 3, 2 / 3, 2 / 3, .25, .25, .25, .25, .25], pl = na ? .006 : 0; LU.uSH.value.forEach((v, i) => v.set(...L[i].map(x => x * Y[i] * A[i]))); LU.uSH.value[0].add(_va.set(pl * .8, pl, pl * 1.7));
-    for (let k = 0; k < 3; k++) { hor[k] /= nh || 1; horS[k] = Math.max(0, horS[k] / (ns || 1) - hor[k]); } if (tief) { const z = LU.uSH.value[0]; [z.x, z.y, z.z].forEach((v, k) => { hor[k] = hor[k] * .4 + v * .6; horS[k] *= .75; }); } U.uFogC.value.setRGB(...hor); LU.uFogS.value.set(...horS); const s0 = LU.uSH.value[0]; U.uAmb.value.set(s0.x * 1.1 + E.x * .30, s0.y * 1.1 + E.y * .30, s0.z * 1.1 + E.z * .30); this.hor = hor; this.sun = sun;
+    const s0 = LU.uSH.value[0], hor = w.dunst.slice(), horS = w.dunstS.map((v, k) => Math.max(0, v - hor[k])); if (tief) [s0.x, s0.y, s0.z].forEach((v, k) => { hor[k] = hor[k] * .4 + v * .6; horS[k] *= .75; }); U.uFogC.value.setRGB(...hor); LU.uFogS.value.set(...horS); U.uAmb.value.set(s0.x * 1.1 + E.x * .30, s0.y * 1.1 + E.y * .30, s0.z * 1.1 + E.z * .30); this.sun = w.sonne;
   },
 };
 const mSky = new THREE.ShaderMaterial({
@@ -227,7 +231,7 @@ const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), mSky); skyMe
 const envHooks = [];
 function setTime(name) {
   const k = TIMES[name] ? name : 'tag', e = TIMES[k]; SET.time = k; ENV.cur = e; ENV.expo = e.expo * (SET.jahr === 'winter' && e.h > 0 && e.K ? .74 : 1); LU.uLK.value = e.expo / 3.2; ENV.lamp = e.lamp; ENV.blitz = e.blitz; ENV.nacht = !e.K; mBright.uniforms.uTh.value.set(...e.bloom); mFinal.uniforms.uKon.value = e.kon;
-  if (e.h < 0) skyDir.set(-.45, .55, -.70).normalize(); Himmel.backen(e, k); U.uFogD.value = e.fog; U.uSnowA.value = k === 'tag' || k === 'abend' ? .5 : 1; Schatten.neu();
+  Himmel.backen(e, k); U.uFogD.value = e.fog; U.uSnowA.value = k === 'tag' || k === 'abend' ? .5 : 1; Schatten.neu();
   const s = mSky.uniforms, a = (90 - e.az) * Math.PI / 180, h = e.h * Math.PI / 180; s.uSunD.value.set(Math.cos(h) * Math.cos(a), Math.sin(h), -Math.cos(h) * Math.sin(a)); s.uSunC.value.set(...(e.K && e.h > 0 ? Himmel.sun : [0, 0, 0])); s.uStar.value = e.star; s.uMo.value = e.star; s.uAur.value = SET.aurora && e.star ? 1 : 0;
   U.uGlut.value = e.glut; U.uSonE.value.copy(LU.uSunE.value); U.uSonD.value.copy(skyDir); for (const f of envHooks) f(e, k);
 }

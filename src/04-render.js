@@ -2,10 +2,12 @@
 //  04 Darstellung – HDR-Puffer, Verdeckung, Bloom, Endbild
 // ============================================================
 const canvas = $('#view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' }); } catch (e) { BOOT.fail('Dein Browser stellt gerade keine 3D-Grafik bereit. Meist ist die Hardwarebeschleunigung ausgeschaltet: Schalte sie in den Einstellungen des Browsers ein und starte ihn neu, oder nimm einen anderen Browser.', 'nochmal'); throw e; }
 renderer.autoClear = false; renderer.toneMapping = THREE.NoToneMapping; renderer.setClearColor(0x000000, 0);
 renderer.shadowMap.enabled = false; // Schatten rechnet das Spiel selbst (Datei 06)
-const GPU = (() => { let n = ''; try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); n = String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch (e) { /* unbekannt */ } return { name: n, d3d: /Direct3D|D3D1?[19]/i.test(n) }; })();
+const GPU = (() => { let n = ''; try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); n = String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch (e) { /* unbekannt */ } return { name: n, d3d: /Direct3D|D3D1?[19]/i.test(n), ohne: /SwiftShader|llvmpipe|softpipe|Basic Render|Software/i.test(n), klein: /Intel(?!.*\bArc\b)|Mali|Adreno|PowerVR|Vega|Radeon(\(TM\))? Graphics/i.test(n) }; })();
+// Erster Besuch: ohne echte Grafikkarte (der Prozessor malt selbst) auf der untersten Stufe anfangen, mit eingebauter Grafik auf der mittleren
+if (!store.get('settings', null) && SET.q === 'high' && (GPU.ohne || GPU.klein)) { SET.q = GPU.ohne ? 'low' : 'medium'; G.q = QUALITY[SET.q]; }
 const scene = new THREE.Scene(), sparkScene = new THREE.Scene(), smokeScene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(SET.fov, 1, .06, 2400); camera.rotation.order = 'YXZ'; scene.add(camera);
 
@@ -16,6 +18,9 @@ vec3 h31(float p){vec3 q=fract(vec3(p)*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+3
 float vn2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 float fb2(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn2(p);p=p*2.03+7.3;a*=.5;}return s/.9375;}`;
+// Ungültige Zahlen durch Schwarz ersetzen. Ein einziger solcher Bildpunkt würde sonst vom Weichzeichner über das ganze Bild verteilt
+const GLSL_REIN = `
+vec3 rein(vec3 c){uvec3 b=floatBitsToUint(c)&uvec3(0x7f800000u);return b.x==0x7f800000u||b.y==0x7f800000u||b.z==0x7f800000u?vec3(0.):c;}`;
 
 // Uniforms, die sich mehrere Programme teilen
 const NL = 12; // Lichter für Rauch, Himmel, Wasser
@@ -32,6 +37,9 @@ const fsMesh = new THREE.Mesh(fsTri); fsMesh.frustumCulled = false; fsScene.add(
 const FSV = 'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const fsMat = (frag, uniforms, o = {}) => new THREE.ShaderMaterial({ vertexShader: FSV, fragmentShader: 'varying vec2 vUv;' + frag, uniforms, depthTest: false, depthWrite: false, ...o });
 function pass(mat, target, clear = true) { fsMesh.material = mat; renderer.setRenderTarget(target); if (clear) renderer.clear(true, false, false); renderer.render(fsScene, fsCam); }
+
+// Manche Browser (Firefox mit Schutz vor Wiedererkennung, Tor, LibreWolf) liefern beim Zurücklesen von Bildern Zufallszahlen. Einmal an einer einfarbigen Fläche prüfen
+const leseEcht = () => { if (leseEcht.ja === undefined) { const t = mkRT(4, 4, { type: THREE.UnsignedByteType }), b = new Uint8Array(64), alt = renderer.getRenderTarget(); pass(fsMat('void main(){gl_FragColor=vec4(.2,.4,.6,.8);}', {}, { blending: THREE.NoBlending }), t, false); renderer.readRenderTargetPixels(t, 0, 0, 4, 4, b); renderer.setRenderTarget(alt); t.dispose(); leseEcht.ja = b.every((v, i) => Math.abs(v - [51, 102, 153, 204][i % 4]) < 12); if (!leseEcht.ja) BOOT.notiz('Browser verfälscht zurückgelesene Bilder'); } return leseEcht.ja; };
 
 const RT = {};
 const mkRT = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, w | 0), Math.max(1, h | 0), { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false, ...o });
@@ -50,9 +58,9 @@ function resize(force) {
   U.uDepth.value = RT.main.depthTexture; U.uRes.value.set(W, H); U.uPx.value = Math.max(1, H / 720); if (U.uSD) U.uSD.value = W / RT.smoke.width;
 }
 
-const mBright = fsMat(`uniform sampler2D tA,tS,tM;uniform vec2 px,uTh;
+const mBright = fsMat(GLSL_REIN + `uniform sampler2D tA,tS,tM;uniform vec2 px,uTh;
   vec3 g(vec2 u){vec4 m=texture2D(tM,u);vec3 a=texture2D(tA,u).rgb;float l=max(a.r,max(a.g,a.b));a*=smoothstep(uTh.x,uTh.y,l);vec3 m2=m.rgb;float k=max(m2.r,max(m2.g,m2.b));m2*=smoothstep(.5,1.8,k);
-    vec3 c=a*(1.-m.a)+m2+texture2D(tS,u).rgb*(1.-.3*m.a);c=clamp(c,vec3(0.),vec3(60.));return c/(1.+.04*max(c.r,max(c.g,c.b)));}
+    vec3 c=a*(1.-m.a)+m2+texture2D(tS,u).rgb*(1.-.3*m.a);c=clamp(rein(c),vec3(0.),vec3(60.));return c/(1.+.04*max(c.r,max(c.g,c.b)));}
   void main(){vec3 c=g(vUv)*.4+(g(vUv+px*vec2(1,1))+g(vUv+px*vec2(-1,1))+g(vUv+px*vec2(1,-1))+g(vUv+px*vec2(-1,-1)))*.15;gl_FragColor=vec4(c,1.);}`,
   { tA: { value: null }, tS: { value: null }, tM: { value: null }, px: { value: new THREE.Vector2() }, uTh: { value: new THREE.Vector2(.55, 1.6) } });
 const mDown = fsMat(`uniform sampler2D tA;uniform vec2 px;
@@ -79,7 +87,7 @@ const mAO = fsMat(GLSL_NOISE + `uniform sampler2D tD;uniform vec2 uTan,px;unifor
   { tD: { value: null }, uTan: { value: new THREE.Vector2() }, px: { value: new THREE.Vector2() }, uN: { value: .06 }, uF: { value: 2400 }, uP: { value: 500 }, uR: { value: 1.05 } }, { blending: THREE.NoBlending });
 const mAOB = fsMat(`uniform sampler2D tA;uniform vec2 d;float k(vec4 q){return q.g+q.b/255.;}
   void main(){vec4 c=texture2D(tA,vUv);float z=k(c),s=c.r*.2,w=.2;for(int i=1;i<=5;i++){float g=.2*exp(-float(i*i)*.06);for(int j=-1;j<=1;j+=2){vec4 q=texture2D(tA,vUv+d*float(i*j));float x=g*max(0.,1.-abs(k(q)-z)*(26./(z+.004)));s+=q.r*x;w+=x;}}gl_FragColor=vec4(s/w,c.gb,1.);}`, { tA: { value: null }, d: { value: new THREE.Vector2() } }, { blending: THREE.NoBlending });
-const mFinal = fsMat(GLSL_NOISE + `
+const mFinal = fsMat(GLSL_NOISE + GLSL_REIN + `
   uniform sampler2D tA,tS,tM,tB,tK,tO;uniform float uExpo,uAsp,uTime,uCA,uFlash,uSat,uFade,uAO,uKon;uniform vec4 uShock[4];uniform vec4 uHole;uniform vec3 uTint;uniform vec2 uRes;
   vec3 film(vec3 x){ // Filmkurve nach Uchimura: gerade Mitte, sanfte Lichter, satte Schwärzen
     const float m=.22,l=.4,l0=(1.-m)*l,S0=m+l0,C2=1./(1.-S0);vec3 w0=1.-smoothstep(0.,m,x),w2=step(S0,x),w1=1.-w0-w2;
@@ -94,7 +102,7 @@ const mFinal = fsMat(GLSL_NOISE + `
     vec3 c=a*(1.-m.a)+m.rgb+s*(1.-.3*m.a);
     c*=holeC;c+=texture2D(tB,u).rgb*.62;c+=texture2D(tK,u).rgb*vec3(.55,.75,1.)*.5;
     if(uHole.z>0.){vec2 d=(vUv-uHole.xy)*A;float r=length(d)/uHole.z;c+=vec3(1.,.55,.2)*exp(-pow((r-1.12)*9.,2.))*2.6+vec3(.4,.6,1.)*exp(-pow((r-1.3)*3.5,2.))*.35;}
-    c*=uTint*uExpo;
+    c=rein(c)*uTint*uExpo;
     float l=max(c.r,max(c.g,c.b));c+=max(l-1.1,0.)*.045;                  // sehr helles Licht läuft ins Weiße
     c*=1.-r2*.42;c=film(c);
     float g=dot(c,vec3(.25,.6,.15));c=max(mix(vec3(g),c,uSat),0.);
@@ -142,5 +150,6 @@ function renderFrame() {
 }
 function tickFx(dt, rdt) {
   FXV.flash = Math.max(0, FXV.flash - rdt * (FXV.flash > .4 ? 2.4 : 1.1)); FXV.ca = damp(FXV.ca, .004, 3, rdt);
+  if (!(FXV.flash >= 0)) FXV.flash = 0; if (!(FXV.load >= 0)) FXV.load = 0; // nie ein ungültiger Wert: er bliebe für immer und machte alles weiß
   for (const h of FXV.shocks) h.r += h.speed * dt; FXV.shocks = FXV.shocks.filter(h => h.r < h.max);
 }

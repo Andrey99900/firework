@@ -8,9 +8,10 @@ for (const url of [
   'https://unpkg.com/three@0.170.0/build/three.module.min.js',
   'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.170.0/three.module.min.js',
 ]) {
-  try { THREE = await import(url); break; } catch (e) { console.warn('3D-Bibliothek nicht erreichbar:', url, e && e.message); }
+  // Antwortet ein Server gar nicht, kommt nach 15 Sekunden der nächste dran; beim letzten wird gewartet
+  try { THREE = await (/cdnjs|^\.\//.test(url) ? import(url) : Promise.race([import(url), new Promise((_, nein) => setTimeout(() => nein(new Error('keine Antwort')), 15000))])); break; } catch (e) { console.warn('3D-Bibliothek nicht erreichbar:', url, e && e.message); }
 }
-if (!THREE) { BOOT.fail('Die 3D-Bibliothek konnte nicht geladen werden. Prüfe deine Internetverbindung und lade die Seite neu.'); throw new Error('three.js fehlt'); }
+if (!THREE) { BOOT.fail('Die 3D-Bibliothek konnte nicht geladen werden. Prüfe deine Internetverbindung.', 'nochmal'); throw new Error('three.js fehlt'); }
 
 const { Vector3, Quaternion, Matrix4, Color } = THREE;
 const TAU = Math.PI * 2;
@@ -24,7 +25,8 @@ const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random(
 const pick = a => a[Math.random() * a.length | 0];
 const damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt));
 const wrapA = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
-const nextFrame = () => new Promise(r => setTimeout(r, 0));
+// Wartet, bis der Browser wirklich ein Bild gezeigt hat (im Hintergrund höchstens 100 ms)
+const nextFrame = () => new Promise(r => { const z = setTimeout(r, 100); requestAnimationFrame(() => setTimeout(() => { clearTimeout(z); r(); }, 0)); });
 
 // Zufall mit festem Startwert – das Dorf sieht immer gleich aus
 function seeded(a) {
@@ -59,9 +61,26 @@ const QUALITY = {
 const SET = Object.assign({
   q: coarse ? 'low' : 'high', qFest: false, autoRes: true, vol: .8, music: .85, sens: 1, invY: false, fov: 75,
   fassung: 2, time: 'tag', jahr: 'sommer', snow: true, aurora: false, wind: .35, bubbles: true, shake: !calm, flash: !calm, blut: true,
-}, (s => { if (s.fassung !== 2) { delete s.time; delete s.jahr; s.fassung = 2; } return s; })(store.get('settings', {}) || {}));
+}, (s => { if (s.fassung !== 2) { delete s.time; delete s.jahr; s.fassung = 2; } for (const k of ['vol', 'music', 'sens', 'fov', 'wind']) if (!Number.isFinite(s[k])) delete s[k]; return s; })(store.get('settings', {}) || {})); // beschädigte Zahlen fallen auf den Grundwert zurück
 if (!QUALITY[SET.q]) SET.q = 'high'; if (SET.jahr !== 'winter') SET.jahr = 'sommer';
 const saveSet = () => store.set('settings', SET);
+
+// Startwache: Endet ein Start mit einem Absturz, fängt der nächste eine Grafikstufe tiefer an, ganz unten mit der Sparfassung.
+// Als Absturz zählt, wenn die Seite in der ersten Minute verschwindet, ohne sich abzumelden
+const Wache = {
+  n: 0, alt: null, zu: false, start: store.get('start', null),
+  an() {
+    const a = this.start, L = Object.keys(QUALITY); this.start = { q: SET.q, n: 0, zu: 0, s: '', t: Date.now() };
+    if (/einfach/.test(location.hash)) SET.q = 'low';
+    if (a && !a.zu && QUALITY[a.q]) { this.alt = a; this.n = this.start.n = (a.n || 0) + 1; const i = L.indexOf(a.q); if (i > 0) { SET.q = L[Math.min(i - 1, L.indexOf(SET.q))]; SET.qFest = false; } else { SET.q = 'low'; Object.assign(QUALITY.low, { res: .6, dpr: 1, emb: 9, lights: 2, shadow: 512, smokeDiv: 4, snow: 400, dome: 512, wolk: 18, gras: [0, 2.4, 6] }); } saveSet(); BOOT.notiz(`Letzter Start abgebrochen (${a.q}, „${a.s}“), jetzt ${SET.q}`); }
+    BOOT.schritt = s => this.merk(0, s); this.merk(0, 'Anfang');
+    addEventListener('pagehide', () => this.merk(1)); document.addEventListener('visibilitychange', () => this.merk(document.hidden ? 1 : 0));
+  },
+  merk(zu, s) { if (this.zu) return; const o = this.start; o.q = SET.q; o.zu = zu; o.t = Date.now(); if (s) o.s = s; store.set('start', o); },
+  gut() { if (this.zu) return; this.merk(1); this.zu = true; }, // läuft seit einer Minute
+};
+
+Wache.an();
 
 // Spielzustand
 const G = {
