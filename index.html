@@ -380,7 +380,7 @@ let mbZ = 1; const mbR = () => { mbZ = Math.imul(mbZ, 1103515245) + 12345 | 0; r
 let mbGrob = false; // baut Gegenstände vereinfacht: scharfe Kanten, weniger Ecken an Rundungen. Für die Ferne und die Schatten
 class MB {
   constructor(fase = .007) { this.P = []; this.N = []; this.C = []; this.E = []; this.U = []; this.Q = []; this.T = null; this.fase = mbGrob ? 0 : fase; this.tri = false; this.st('glatt'); this.auto = true; } // T: Etikettbereich [u0, v0, u1, v1], sonst weißer Texturpunkt
-  st(name, art = 0, o = {}) { const s = STOFFE[name]; this.M = STOFF_NR[name] + art * .25; this.k = 1 / (s.t * (o.k || 1)); this.kr = 1 / (o.k || 1); this.weit = o.weit === undefined ? !!s.weit : o.weit; this.faser = !!s.faser; this.quer = !!o.quer; this.auto = false; return this; }
+  st(name, art = 0, o = {}) { const s = STOFFE[name]; this.M = STOFF_NR[name] + art * .25; if (!(this.M >= 0)) throw new Error('Unbekannter Stoff: ' + name); this.k = 1 / (s.t * (o.k || 1)); this.kr = 1 / (o.k || 1); this.weit = o.weit === undefined ? !!s.weit : o.weit; this.faser = !!s.faser; this.quer = !!o.quer; this.auto = false; return this; }
   add(g, col, m, em = 0, sh = null) {
     if (this.auto) { const a = this.T ? 'karton' : AUTOST[col]; if (a) { this.st(...[].concat(a)); this.add(g, col, m, em, sh); this.st('glatt'); this.auto = true; return this; } } // ohne ausdrückliche Wahl: Stoff nach Farbe
     const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, ix = g.index, cnt = ix ? ix.count : p.count, c = Array.isArray(col) ? col : lin(col), e = m.elements, k = this.k, M = this.M;
@@ -939,6 +939,7 @@ const canvas = $('#view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
 renderer.autoClear = false; renderer.toneMapping = THREE.NoToneMapping; renderer.setClearColor(0x000000, 0);
 renderer.shadowMap.enabled = false; // Schatten rechnet das Spiel selbst (Datei 06)
+const GPU = (() => { let n = ''; try { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); n = String(e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } catch (e) { /* unbekannt */ } return { name: n, d3d: /Direct3D|D3D1?[19]/i.test(n) }; })();
 const scene = new THREE.Scene(), sparkScene = new THREE.Scene(), smokeScene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(SET.fov, 1, .06, 2400); camera.rotation.order = 'YXZ'; scene.add(camera);
 
@@ -1155,7 +1156,7 @@ const STOFFE = {
   // --- Untergrund, doppelt so fein ---
   asphalt: { t: 2.4, b: 1, f: `vec2 m;ivec2 id;vec3 v=vo(u*210.,ivec2(210),.95,1,m,id),w=vo(u*96.+.4,ivec2(96),1.,6);float a=ss(.03,.24,v.y),n=fb(u,5,4,.5,3),R=v.z,big=ss(.05,.22,w.y)*step(.72,w.z);
     vec3 st=mix(vec3(.060,.060,.062),vec3(.185,.180,.170),R*R);st=mix(st,vec3(.20,.165,.135),step(.93,R));c=mix(vec3(.034,.034,.036),st,a*.80);c=mix(c,vec3(.15,.148,.142)*(.75+.5*w.z),big*.55);c*=1.+.20*n;h=a*1.5*(.55+.6*R)+big*.7+1.5*n;r=.90-.12*a*R;` },
-  pflaster: { t: 2.6, b: 1, f: `vec2 q=u*20.;q.x+=.42*sin(6.2831853*u.y*5.)*.9;vec2 m;ivec2 id;vec3 v=vo(q,ivec2(20),.52,2,m,id);float n=fb(u,46,4,.55,3),g=fb(u,190,2,.6,5),e=v.y-.055+.035*n,s=ss(0.,.055,e),d=1.-sq(1.-ss(0.,.34,e));vec3 R=h3(id,9);
+  pflaster: { t: 2.6, b: 1, auch: 1, f: `vec2 q=u*20.;q.x+=.42*sin(6.2831853*u.y*5.)*.9;vec2 m;ivec2 id;vec3 v=vo(q,ivec2(20),.52,2,m,id);float n=fb(u,46,4,.55,3),g=fb(u,190,2,.6,5),e=v.y-.055+.035*n,s=ss(0.,.055,e),d=1.-sq(1.-ss(0.,.34,e));vec3 R=h3(id,9);
     vec3 st=mix(vec3(.205,.200,.198),vec3(.300,.285,.262),R.x);st=mix(st,vec3(.235,.180,.150),step(.86,R.y));st=mix(st,vec3(.110,.112,.120),step(.88,R.z));st*=.92+.42*n+.35*g;float mo=ss(.02,.45,fb(u,5,4,.55,12));vec3 fu=mix(vec3(.105,.088,.066),vec3(.052,.078,.026),mo)*(1.+.5*g);
     c=mix(fu,st,s);h=s*(4.+13.*d+1.4*n+(R.x-.5)*4.)+(1.-s)*(1.2+1.4*g+2.*mo);r=mix(.96,.74+.12*n,s);` },
   platten: { t: 2, weit: 1, b: 1, auch: 1, f: `vec2 p=u*4.;float row=floor(p.y);p.x+=.5*mod(row,2.);ivec2 id=ivec2(md(int(floor(p.x)),4),int(row));vec2 f=fract(p)-.5;float e=min(.5-abs(f.x),.5-abs(f.y))*500.-3.4+.9*fb(u,40,2,.5,1),m=ss(0.,1.6,e),ed=ss(0.,8.,e),n=fb(u,5,5,.55,3),g=fb(u,170,2,.6,5);vec3 R=h3(id,4),v=vo(u*230.,ivec2(230),1.,8);
@@ -1441,7 +1442,14 @@ float lum(vec3 c){return dot(c,vec3(.25,.65,.10));}
 vec2 domUV(vec3 d){float l=length(d.xz);return d.xz/max(l,1e-5)*(acos(clamp(d.y,0.,1.))*.6366198)*.49+.5;}
 vec3 himmel(vec3 r,float ro){vec3 s=textureLod(tDome,domUV(r),ro*uDomeL).rgb;float w=ro*.6+.015;return mix(uBoden+uGlow*.6,s+uGlow*1.6,smoothstep(-w,w+.04,r.y));}
 vec3 amb(vec3 n){return max(uSH[0]+uSH[1]*n.y+uSH[2]*n.z+uSH[3]*n.x+uSH[4]*(n.x*n.y)+uSH[5]*(n.y*n.z)+uSH[6]*(3.*n.z*n.z-1.)+uSH[7]*(n.x*n.z)+uSH[8]*(n.x*n.x-n.y*n.y),vec3(0.));}
+// Direct3D (Chrome, Edge und Firefox unter Windows) kennt den Schattenvergleich mit fester Stufe nur über Umwege: im Eckpunktprogramm scheitert textureLod ganz
+#ifdef ECKPUNKT
+float ts(vec2 u,float z){return texture(tSh,vec3(u,z));}
+#elif defined(D3D)
+float ts(vec2 u,float z){return textureGrad(tSh,vec3(u,z),vec2(0.),vec2(0.));}
+#else
 float ts(vec2 u,float z){return textureLod(tSh,vec3(u,z),0.);}
+#endif
 float pcf(vec2 u,float z,float t){
 #if PCF==0
   return ts(u,z);
@@ -1471,7 +1479,7 @@ vec3 lichtS(vec3 p,vec3 n,vec3 ng,vec3 v,vec3 alb,float ro,float met,float oc,fl
   vec3 r=reflect(-v,n);vec2 e=envB(ro,nv);float so=clamp(pow(nv+oc,exp2(-16.*ro-1.))-1.+oc,0.,1.)*clamp(1.+1.3*dot(r,ng),0.,1.);
   vec3 I=dif*amb(n)*oc+himmel(r,ro)*(F0*e.x+e.y)*so,o=dif*D+F0*S;aI=lum(I)/(lum(I+o)+1e-4);return I+o;}
 `;
-const LDEF = () => ({ PCF: G.q.pcf, KASK: G.q.kask });
+const LDEF = () => Object.assign({ PCF: G.q.pcf, KASK: G.q.kask }, GPU.d3d ? { D3D: 1 } : {});
 const lichtMats = []; // Programme, die bei anderer Grafikstufe neu übersetzt werden müssen
 const mitLicht = m => { Object.assign(m.defines || (m.defines = {}), LDEF()); lichtMats.push(m); return m; };
 
@@ -2071,7 +2079,7 @@ const Gras = {
     for (let i = 0; i < 4; i++) { const h = FXV.shocks[i], o = this.uD.value[i]; if (h && h.y < 25) o.set(h.x, h.z, h.r, 1 - h.r / h.max); else o.w = 0; }
   },
 };
-const GRAS_V = GLSL_NOISE + GLSL_LICHT + GLSL_BODEN + `
+const GRAS_V = GLSL_NOISE + '\n#define ECKPUNKT\n' + GLSL_LICHT + GLSL_BODEN + `
 uniform vec4 uG,uD[4];uniform vec2 uB,uM;uniform vec3 uWind;uniform sampler2D uMaskT,uScorchT,uKratT;uniform float uSchnee;varying vec3 vWP,vN,vC;varying float vS,vT;
 void main(){
   gl_Position=vec4(2.,2.,2.,1.);vWP=vN=vC=vec3(0.);vS=1.;vT=0.;
